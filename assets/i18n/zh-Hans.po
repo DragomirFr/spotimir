@@ -1,14 +1,14 @@
-# Simplified Chinese translation of the Spotifast navigation pilot.
-# Distributed under the same MIT license as Spotifast.
+# Simplified Chinese translation of the Spotimir navigation pilot.
+# Distributed under the same MIT license as Spotimir.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Spotifast\n"
+"Project-Id-Version: Spotimir\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
 "POT-Creation-Date: 2026-12-12 12:41+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
-"Last-Translator: Spotifast contributors\n"
+"Last-Translator: Spotimir contributors\n"
 "Language-Team: Simplified Chinese\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -303,8 +303,8 @@ msgid "Mute"
 msgstr "静音"
 
 #: src/ui/player_bar.rs:1056
-msgid "This device's volume can't be changed from Spotifast"
-msgstr "无法从 Spotifast 更改此设备的音量"
+msgid "This device's volume can't be changed from Spotimir"
+msgstr "无法从 Spotimir 更改此设备的音量"
 
 #: src/ui/player_bar.rs:1076 src/ui/devices.rs:400
 msgid "Connect to a device"
@@ -453,8 +453,8 @@ msgstr "当前处于离线状态"
 #: src/ui/collection.rs:3230 src/ui/collection.rs:3489 src/ui/home.rs:34
 #: src/ui/library.rs:263 src/ui/show.rs:69 src/ui/show.rs:115
 #: src/ui/show.rs:145
-msgid "Spotifast will reconnect automatically when your connection returns."
-msgstr "连接恢复后，Spotifast 将自动重新连接。"
+msgid "Spotimir will reconnect automatically when your connection returns."
+msgstr "连接恢复后，Spotimir 将自动重新连接。"
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
 #: src/ui/lyrics.rs:260 src/ui/lyrics.rs:569 src/ui/lyrics.rs:972
@@ -722,8 +722,8 @@ msgid "Restoring proxy settings"
 msgstr "正在恢复代理设置"
 
 #: src/app.rs:1876
-msgid "Couldn't change how Spotifast starts with your computer."
-msgstr "无法更改 Spotifast 随电脑启动的方式。"
+msgid "Couldn't change how Spotimir starts with your computer."
+msgstr "无法更改 Spotimir 随电脑启动的方式。"
 
 #: src/app.rs:2191 src/ui/soloist.rs:894
 msgid "Starting Soloist…"
@@ -748,7 +748,7 @@ msgstr "正在连接 Spotify…"
 msgid "Cleared {size} of audio"
 msgstr "已清除 {size} 的音频缓存"
 
-#. Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
+#. Translators: Files in the audio cache that Spotimir did not put there, such as .DS_Store. They were not deleted.
 #: src/app.rs:3078
 #, rust-format
 msgid "{count} unrecognized file was left in place."
@@ -786,12 +786,12 @@ msgstr "{error}原始设置文件保持不变，更改的偏好设置尚未保�
 #. Translators: {version} is a version number such as 1.4.0.
 #: src/app.rs:3404
 #, rust-format
-msgid "Spotifast {version} is available"
-msgstr "Spotifast {version} 已推出"
+msgid "Spotimir {version} is available"
+msgstr "Spotimir {version} 已推出"
 
 #: src/app.rs:3415
-msgid "Spotifast is up to date"
-msgstr "Spotifast 已是最新版本"
+msgid "Spotimir is up to date"
+msgstr "Spotimir 已是最新版本"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:3423
@@ -807,27 +807,27 @@ msgstr "Soloist 无法下载新版本。明天会重试，当前版本仍保留�
 
 #: src/app.rs:3498
 msgid ""
-"Spotify's new Soloist build kept crashing on this computer, so Spotifast "
+"Spotify's new Soloist build kept crashing on this computer, so Spotimir "
 "went back to the previous one."
 msgstr ""
-"Spotify 新的 Soloist 版本在这台电脑上反复崩溃，因此 Spotifast 已恢复为之前的"
+"Spotify 新的 Soloist 版本在这台电脑上反复崩溃，因此 Spotimir 已恢复为之前的"
 "版本。"
 
 #: src/app.rs:3509
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: no "
+"Soloist will use this key until Spotimir quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
 "KWallet, to keep the key."
 msgstr ""
-"在退出 Spotifast 之前，Soloist 会使用此密钥，但无法保存它：没有 Secret 门户后"
+"在退出 Spotimir 之前，Soloist 会使用此密钥，但无法保存它：没有 Secret 门户后"
 "端响应。请启用一个后端（例如 GNOME Keyring 或 KWallet）以保留密钥。"
 
 #: src/app.rs:3511
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: the "
+"Soloist will use this key until Spotimir quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
-"在退出 Spotifast 之前，Soloist 会使用此密钥，但无法保存它：系统凭据存储不可"
+"在退出 Spotimir 之前，Soloist 会使用此密钥，但无法保存它：系统凭据存储不可"
 "用。请解锁或启用它以保留密钥。"
 
 #: src/app.rs:3794
@@ -1058,8 +1058,8 @@ msgid "This song's album is not on Spotify"
 msgstr "这首歌曲所属的专辑不在 Spotify 上"
 
 #: src/app.rs:10684
-msgid "Spotifast cannot open this kind of Spotify link"
-msgstr "Spotifast 无法打开这类 Spotify 链接"
+msgid "Spotimir cannot open this kind of Spotify link"
+msgstr "Spotimir 无法打开这类 Spotify 链接"
 
 #: src/app.rs:10933
 msgid "Nothing is playing. Pick something first"
@@ -1357,28 +1357,28 @@ msgstr "Spotify 注册"
 
 #: src/ui/settings.rs:541
 msgid ""
-"You're still on the shared sign-in Spotifast used before, which Spotify can "
-"stop accepting at any time. Register Spotifast to keep listening."
+"You're still on the shared sign-in Spotimir used before, which Spotify can "
+"stop accepting at any time. Register Spotimir to keep listening."
 msgstr ""
-"你仍在使用 Spotifast 以前使用的共享登录，Spotify 随时可能停止接受它。请注册 "
-"Spotifast 以继续收听。"
+"你仍在使用 Spotimir 以前使用的共享登录，Spotify 随时可能停止接受它。请注册 "
+"Spotimir 以继续收听。"
 
 #: src/ui/settings.rs:546
-msgid "Spotifast connects with the Client ID you registered with Spotify."
-msgstr "Spotifast 使用你在 Spotify 注册的 Client ID 进行连接。"
+msgid "Spotimir connects with the Client ID you registered with Spotify."
+msgstr "Spotimir 使用你在 Spotify 注册的 Client ID 进行连接。"
 
 #: src/ui/settings.rs:551 src/ui/dialogs.rs:54 src/ui/login.rs:456
 #: src/ui/mod.rs:439
-msgid "Register Spotifast"
-msgstr "注册 Spotifast"
+msgid "Register Spotimir"
+msgstr "注册 Spotimir"
 
 #: src/ui/settings.rs:554
 msgid "It takes about two minutes in Spotify's developer dashboard."
 msgstr "在 Spotify 开发者控制台中大约需要两分钟。"
 
 #: src/ui/settings.rs:559
-msgid "Spotifast registered"
-msgstr "Spotifast 已注册"
+msgid "Spotimir registered"
+msgstr "Spotimir 已注册"
 
 #: src/ui/settings.rs:563
 msgid ""
@@ -1386,8 +1386,8 @@ msgid ""
 msgstr "受支持的请求使用你的 Client ID。其他请求使用共享登录。"
 
 #: src/ui/settings.rs:568
-msgid "Spotifast uses your Client ID for Spotify's Web API."
-msgstr "Spotifast 将你的 Client ID 用于 Spotify 的 Web API。"
+msgid "Spotimir uses your Client ID for Spotify's Web API."
+msgstr "Spotimir 将你的 Client ID 用于 Spotify 的 Web API。"
 
 #: src/ui/settings.rs:574
 msgid "Authorize your Client ID"
@@ -1541,13 +1541,13 @@ msgstr "歌曲之间不插入静音。"
 
 #: src/ui/settings.rs:802
 msgid ""
-"Spotifast hides to the system tray. Quit from the tray menu or with Ctrl+Q."
-msgstr "Spotifast 会隐藏到系统托盘。可通过托盘菜单或 Ctrl+Q 退出。"
+"Spotimir hides to the system tray. Quit from the tray menu or with Ctrl+Q."
+msgstr "Spotimir 会隐藏到系统托盘。可通过托盘菜单或 Ctrl+Q 退出。"
 
 #: src/ui/settings.rs:807
 msgid ""
-"Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
-msgstr "Spotifast 会隐藏到菜单栏。可通过菜单栏图标或 Cmd+Q 退出。"
+"Spotimir hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
+msgstr "Spotimir 会隐藏到菜单栏。可通过菜单栏图标或 Cmd+Q 退出。"
 
 #: src/ui/settings.rs:813
 msgid "Output buffer"
@@ -1581,10 +1581,10 @@ msgstr "本地文件"
 
 #: src/ui/settings.rs:839
 msgid ""
-"When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
+"When off, Spotimir lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
 msgstr ""
-"关闭后，Spotifast 只留在菜单栏，也不会出现在 Cmd+Tab 中。请从菜单栏图标打开"
+"关闭后，Spotimir 只留在菜单栏，也不会出现在 Cmd+Tab 中。请从菜单栏图标打开"
 "它。"
 
 #: src/ui/settings.rs:845
@@ -1750,8 +1750,8 @@ msgstr ""
 
 #: src/ui/settings.rs:1300
 msgid ""
-"Draw Spotifast's own title bar and window buttons instead of the desktop's."
-msgstr "使用 Spotifast 自己的标题栏和窗口按钮，而不是桌面环境提供的。"
+"Draw Spotimir's own title bar and window buttons instead of the desktop's."
+msgstr "使用 Spotimir 自己的标题栏和窗口按钮，而不是桌面环境提供的。"
 
 #: src/ui/settings.rs:1308
 msgid ""
@@ -1955,34 +1955,34 @@ msgstr "预设"
 #: src/ui/settings.rs:2078
 #, rust-format
 msgid ""
-"None yet in {folder}. Add .milk files here. Spotifast downloads presets when "
+"None yet in {folder}. Add .milk files here. Spotimir downloads presets when "
 "MilkDrop first opens with an empty folder."
 msgstr ""
 "{folder} 中还没有预设。请将 .milk 文件添加到此处。首次打开 MilkDrop 时如果文"
-"件夹为空，Spotifast 会下载预设。"
+"件夹为空，Spotimir 会下载预设。"
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
 #: src/ui/settings.rs:2084
 #, rust-format
 msgid ""
-"One preset in {folder}. Add .milk files here. Spotifast downloads presets "
+"One preset in {folder}. Add .milk files here. Spotimir downloads presets "
 "when MilkDrop first opens with an empty folder."
 msgstr ""
 "{folder} 中有 1 个预设。请将 .milk 文件添加到此处。首次打开 MilkDrop 时如果文"
-"件夹为空，Spotifast 会下载预设。"
+"件夹为空，Spotimir 会下载预设。"
 
 #. Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
 #: src/ui/settings.rs:2090
 #, rust-format
 msgid ""
-"{count} preset in {folder}. Add .milk files here. Spotifast downloads "
+"{count} preset in {folder}. Add .milk files here. Spotimir downloads "
 "presets when MilkDrop first opens with an empty folder."
 msgid_plural ""
-"{count} presets in {folder}. Add .milk files here. Spotifast downloads "
+"{count} presets in {folder}. Add .milk files here. Spotimir downloads "
 "presets when MilkDrop first opens with an empty folder."
 msgstr[0] ""
 "{folder} 中有 {count} 个预设。请将 .milk 文件添加到此处。首次打开 MilkDrop 时"
-"如果文件夹为空，Spotifast 会下载预设。"
+"如果文件夹为空，Spotimir 会下载预设。"
 
 #: src/ui/settings.rs:2099
 msgid "Time per preset"
@@ -2145,8 +2145,8 @@ msgstr "每天检查一次 GitHub，不会发送任何个人数据。"
 #: src/ui/settings.rs:2462
 msgid ""
 "Downloads new releases in the background and installs them the next time "
-"Spotifast starts."
-msgstr "在后台下载新版本，并在下次启动 Spotifast 时安装。"
+"Spotimir starts."
+msgstr "在后台下载新版本，并在下次启动 Spotimir 时安装。"
 
 #: src/ui/settings.rs:2496 src/ui/show.rs:42
 msgid "About"
@@ -2201,8 +2201,8 @@ msgid "In the tray"
 msgstr "在托盘中"
 
 #: src/ui/settings.rs:2637
-msgid "Allow Spotifast in System Settings, General, Login Items."
-msgstr "请在“系统设置”>“通用”>“登录项”中允许 Spotifast。"
+msgid "Allow Spotimir in System Settings, General, Login Items."
+msgstr "请在“系统设置”>“通用”>“登录项”中允许 Spotimir。"
 
 #: src/ui/settings.rs:2643
 msgid ""
@@ -2218,12 +2218,12 @@ msgid ""
 msgstr "要在托盘中启动，需要开启“关闭窗口后继续播放音乐”。在此之前会打开窗口。"
 
 #: src/ui/settings.rs:2654
-msgid "Open Spotifast when you log in, with its window or in the menu bar."
-msgstr "登录时打开 Spotifast，显示窗口或留在菜单栏中。"
+msgid "Open Spotimir when you log in, with its window or in the menu bar."
+msgstr "登录时打开 Spotimir，显示窗口或留在菜单栏中。"
 
 #: src/ui/settings.rs:2659
-msgid "Open Spotifast when you log in, with its window or in the tray."
-msgstr "登录时打开 Spotifast，显示窗口或留在托盘中。"
+msgid "Open Spotimir when you log in, with its window or in the tray."
+msgstr "登录时打开 Spotimir，显示窗口或留在托盘中。"
 
 #: src/ui/settings.rs:2765
 msgctxt "language"
@@ -2250,17 +2250,17 @@ msgstr "用 Spotify Soloist 聆听"
 
 #: src/ui/soloist.rs:320
 msgid ""
-"Spotify's own player, running on this computer. Spotifast sets it up and "
+"Spotify's own player, running on this computer. Spotimir sets it up and "
 "keeps it updated."
-msgstr "Spotify 官方播放器，在这台电脑上运行。Spotifast 负责设置和更新。"
+msgstr "Spotify 官方播放器，在这台电脑上运行。Spotimir 负责设置和更新。"
 
 #: src/ui/soloist.rs:326
 msgid "Get your personal key from Spotify."
 msgstr "从 Spotify 获取你的个人密钥。"
 
 #: src/ui/soloist.rs:327
-msgid "Spotifast downloads the player."
-msgstr "Spotifast 下载播放器。"
+msgid "Spotimir downloads the player."
+msgstr "Spotimir 下载播放器。"
 
 #: src/ui/soloist.rs:328
 msgid "Choose it once in the Spotify app."
@@ -2284,10 +2284,10 @@ msgstr "获取 Soloist 密钥"
 
 #: src/ui/soloist.rs:373
 msgid ""
-"Spotify gives each Premium account its own key. Spotifast keeps it in your "
+"Spotify gives each Premium account its own key. Spotimir keeps it in your "
 "system's credential store."
 msgstr ""
-"Spotify 为每个 Premium 账户提供专属密钥。Spotifast 将其保存在系统凭据存储中。"
+"Spotify 为每个 Premium 账户提供专属密钥。Spotimir 将其保存在系统凭据存储中。"
 
 #: src/ui/soloist.rs:389
 msgid "Copy your key from Spotify's Soloist page."
@@ -2437,8 +2437,8 @@ msgid "Soloist needs your key"
 msgstr "Soloist 需要你的密钥"
 
 #: src/ui/soloist.rs:780 src/ui/soloist.rs:901
-msgid "Spotifast can't find the key you saved."
-msgstr "Spotifast 找不到你保存的密钥。"
+msgid "Spotimir can't find the key you saved."
+msgstr "Spotimir 找不到你保存的密钥。"
 
 #: src/ui/soloist.rs:783 src/ui/soloist.rs:1048
 msgid "Add your key"
@@ -2555,14 +2555,14 @@ msgstr "这看起来不是 Soloist 密钥。"
 
 #: src/soloist/mod.rs:88
 msgid ""
-"Spotifast couldn't reach your saved key. Unlock the system credential store "
+"Spotimir couldn't reach your saved key. Unlock the system credential store "
 "and try again."
-msgstr "Spotifast 无法读取你保存的密钥。请解锁系统凭据存储后重试。"
+msgstr "Spotimir 无法读取你保存的密钥。请解锁系统凭据存储后重试。"
 
 #: src/soloist/mod.rs:92
 msgid ""
-"Spotifast couldn't download Soloist. Check your connection and try again."
-msgstr "Spotifast 无法下载 Soloist。请检查连接后重试。"
+"Spotimir couldn't download Soloist. Check your connection and try again."
+msgstr "Spotimir 无法下载 Soloist。请检查连接后重试。"
 
 #: src/soloist/mod.rs:96
 msgid ""
@@ -2725,8 +2725,8 @@ msgstr "无法加载 Omarchy 调色板，将保留上次可用的外观。详情
 
 #: src/theme.rs:252
 msgid ""
-"Custom themes could not be loaded. Run spotifast reload-themes to try again."
-msgstr "无法加载自定义主题。请运行 spotifast reload-themes 重试。"
+"Custom themes could not be loaded. Run spotimir reload-themes to try again."
+msgstr "无法加载自定义主题。请运行 spotimir reload-themes 重试。"
 
 #: src/ui/artist.rs:35
 msgid "Popular"
@@ -2939,17 +2939,17 @@ msgid "Play here"
 msgstr "在此播放"
 
 #: src/ui/dialogs.rs:48
-msgid "Register Spotifast with Spotify"
-msgstr "向 Spotify 注册 Spotifast"
+msgid "Register Spotimir with Spotify"
+msgstr "向 Spotify 注册 Spotimir"
 
 #: src/ui/dialogs.rs:50
 msgid ""
-"You're on the shared sign-in Spotifast used before. Spotifast no longer "
-"offers it, and Spotify can stop accepting it at any time. Register Spotifast "
+"You're on the shared sign-in Spotimir used before. Spotimir no longer "
+"offers it, and Spotify can stop accepting it at any time. Register Spotimir "
 "so nothing stops your music. It takes about two minutes."
 msgstr ""
-"你正在使用 Spotifast 以前使用的共享登录。Spotifast 已不再提供它，Spotify 也随"
-"时可能停止接受它。请注册 Spotifast，让音乐不会中断。大约需要两分钟。"
+"你正在使用 Spotimir 以前使用的共享登录。Spotimir 已不再提供它，Spotify 也随"
+"时可能停止接受它。请注册 Spotimir，让音乐不会中断。大约需要两分钟。"
 
 #: src/ui/dialogs.rs:68
 msgid "Delete playlist?"
@@ -2995,9 +2995,9 @@ msgstr "此账户无法在此播放音乐"
 #: src/ui/dialogs.rs:212
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
-"cannot play music through Spotifast."
+"cannot play music through Spotimir."
 msgstr ""
-"播放需要 Spotify Premium。免费账户可以浏览和搜索，但无法通过 Spotifast 播放音"
+"播放需要 Spotify Premium。免费账户可以浏览和搜索，但无法通过 Spotimir 播放音"
 "乐。"
 
 #: src/ui/dialogs.rs:221
@@ -3360,8 +3360,8 @@ msgstr "你关注的艺人的新专辑和单曲会显示在这里。"
 
 #: src/ui/login.rs:156
 #, rust-format
-msgid "Spotifast {version} • not affiliated with Spotify"
-msgstr "Spotifast {version} • 与 Spotify 无关"
+msgid "Spotimir {version} • not affiliated with Spotify"
+msgstr "Spotimir {version} • 与 Spotify 无关"
 
 #: src/ui/login.rs:170
 msgid ""
@@ -3387,10 +3387,10 @@ msgstr ""
 
 #: src/ui/login.rs:182
 msgid ""
-"Spotify no longer accepts the shared sign-in Spotifast used before. Register "
-"Spotifast to keep listening."
+"Spotify no longer accepts the shared sign-in Spotimir used before. Register "
+"Spotimir to keep listening."
 msgstr ""
-"Spotify 已不再接受 Spotifast 以前使用的共享登录。请注册 Spotifast 以继续收"
+"Spotify 已不再接受 Spotimir 以前使用的共享登录。请注册 Spotimir 以继续收"
 "听。"
 
 #: src/ui/login.rs:219
@@ -3420,15 +3420,15 @@ msgstr "使用 Spotify 登录"
 
 #: src/ui/login.rs:321
 msgid ""
-"Sign in through your browser. Spotifast never sees your password. Local "
+"Sign in through your browser. Spotimir never sees your password. Local "
 "playback needs Spotify Premium."
 msgstr ""
-"通过浏览器登录。Spotifast 永远不会看到你的密码。本地播放需要 Spotify "
+"通过浏览器登录。Spotimir 永远不会看到你的密码。本地播放需要 Spotify "
 "Premium。"
 
 #: src/ui/login.rs:330
-msgid "How to register Spotifast"
-msgstr "如何注册 Spotifast"
+msgid "How to register Spotimir"
+msgstr "如何注册 Spotimir"
 
 #: src/ui/login.rs:354
 msgid "Proxy Settings"
@@ -3442,10 +3442,10 @@ msgstr "Client ID 由 32 个字母和数字组成。请从 Spotify 开发者控�
 
 #: src/ui/login.rs:464
 msgid ""
-"Spotify asks you to register Spotifast once, on an account with Premium. It "
+"Spotify asks you to register Spotimir once, on an account with Premium. It "
 "takes about two minutes and gives you a Client ID."
 msgstr ""
-"Spotify 要求你用具有 Premium 的账户注册一次 Spotifast。大约需要两分钟，完成后"
+"Spotify 要求你用具有 Premium 的账户注册一次 Spotimir。大约需要两分钟，完成后"
 "你会得到一个 Client ID。"
 
 #: src/ui/login.rs:474
@@ -3475,10 +3475,10 @@ msgstr "Spotify 在共享登录上响应缓慢。"
 
 #: src/ui/mod.rs:434
 msgid ""
-"Spotifast no longer offers the shared sign-in, and Spotify can stop "
-"accepting it at any time. Register Spotifast and you won't have to wait."
+"Spotimir no longer offers the shared sign-in, and Spotify can stop "
+"accepting it at any time. Register Spotimir and you won't have to wait."
 msgstr ""
-"Spotifast 已不再提供共享登录，Spotify 也随时可能停止接受它。注册 Spotifast，"
+"Spotimir 已不再提供共享登录，Spotify 也随时可能停止接受它。注册 Spotimir，"
 "就不用再等待了。"
 
 #. Translators: a button that opens a page explaining why
@@ -3489,11 +3489,11 @@ msgstr "为什么？"
 
 #: src/ui/mod.rs:468
 msgid ""
-"Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
+"Spotify refused the key that unlocks the audio. Spotimir can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
 "another Spotify device."
 msgstr ""
-"Spotify 拒绝提供解锁音频的密钥。Spotifast 没法解决，但有时过一会儿会自己恢"
+"Spotify 拒绝提供解锁音频的密钥。Spotimir 没法解决，但有时过一会儿会自己恢"
 "复。你仍然可以在手机或其他 Spotify 设备上播放。"
 
 #: src/ui/mod.rs:473
@@ -3730,8 +3730,8 @@ msgstr "想听什么？"
 
 #: src/ui/topbar.rs:559
 msgid ""
-"Spotifast is offline. Reconnecting automatically when connection returns."
-msgstr "Spotifast 处于离线状态。连接恢复后将自动重新连接。"
+"Spotimir is offline. Reconnecting automatically when connection returns."
+msgstr "Spotimir 处于离线状态。连接恢复后将自动重新连接。"
 
 #: src/ui/topbar.rs:587
 msgid "MilkDrop visualiser (Ctrl+Shift+K)"
@@ -3764,8 +3764,8 @@ msgid "Version {version} is available."
 msgstr "版本 {version} 已推出。"
 
 #: src/ui/update.rs:21
-msgid "Update Spotifast"
-msgstr "更新 Spotifast"
+msgid "Update Spotimir"
+msgstr "更新 Spotimir"
 
 #: src/ui/update.rs:53
 msgid "Close update"
@@ -3780,12 +3780,12 @@ msgid "Ready to install"
 msgstr "可以安装"
 
 #: src/ui/update.rs:118
-msgid "Music playing on this computer will stop when Spotifast restarts."
-msgstr "Spotifast 重启时，这台电脑上正在播放的音乐将停止。"
+msgid "Music playing on this computer will stop when Spotimir restarts."
+msgstr "Spotimir 重启时，这台电脑上正在播放的音乐将停止。"
 
 #: src/ui/update.rs:131
-msgid "If you don't restart now, it installs the next time Spotifast starts."
-msgstr "如果现在不重启，会在下次启动 Spotifast 时安装。"
+msgid "If you don't restart now, it installs the next time Spotimir starts."
+msgstr "如果现在不重启，会在下次启动 Spotimir 时安装。"
 
 #: src/ui/update.rs:139
 msgid "Restart to update"
@@ -3828,18 +3828,18 @@ msgstr "从 AUR 安装。使用以下命令更新："
 #: src/ui/update.rs:291
 msgid ""
 "Installed from the Fedora COPR, which no longer gets new versions. Move to "
-"Spotifast's package repository with this command:"
+"Spotimir's package repository with this command:"
 msgstr ""
-"从 Fedora COPR 安装，而 COPR 已不再提供新版本。使用以下命令改用 Spotifast 的"
+"从 Fedora COPR 安装，而 COPR 已不再提供新版本。使用以下命令改用 Spotimir 的"
 "软件包仓库："
 
 #. Translators: a command to copy follows.
 #: src/ui/update.rs:298
 msgid ""
-"Installed from a downloaded package. Add Spotifast's package repository, "
+"Installed from a downloaded package. Add Spotimir's package repository, "
 "which updates it with the rest of your system, with this command:"
 msgstr ""
-"从下载的软件包安装。使用以下命令添加 Spotifast 的软件包仓库，它会随系统其他部"
+"从下载的软件包安装。使用以下命令添加 Spotimir 的软件包仓库，它会随系统其他部"
 "分一起更新："
 
 #. Translators: a command to copy follows.
@@ -4146,8 +4146,8 @@ msgid "On Wayland, use your desktop's Keep Above shortcut or window rule."
 msgstr "在 Wayland 上，请使用桌面环境的“保持在最上层”快捷键或窗口规则。"
 
 #: src/window.rs:31
-msgid "Spotifast cannot open its window"
-msgstr "Spotifast 无法打开窗口"
+msgid "Spotimir cannot open its window"
+msgstr "Spotimir 无法打开窗口"
 
 #: src/window.rs:34
 msgid "Open page"
@@ -4155,23 +4155,23 @@ msgstr "打开页面"
 
 #: src/window.rs:51
 msgid ""
-"On Windows on ARM, the OpenGL that Spotifast draws with comes from "
+"On Windows on ARM, the OpenGL that Spotimir draws with comes from "
 "Microsoft's OpenCL, OpenGL & Vulkan Compatibility Pack. Open its Microsoft "
 "Store page to install or repair it?"
 msgstr ""
-"在 ARM 版 Windows 上，Spotifast 用于绘制界面的 OpenGL 由 Microsoft 的 "
+"在 ARM 版 Windows 上，Spotimir 用于绘制界面的 OpenGL 由 Microsoft 的 "
 "OpenCL, OpenGL & Vulkan Compatibility Pack 提供。要打开其 Microsoft Store 页"
 "面以安装或修复吗？"
 
 #. Translators: Keep {url} exactly as written. It becomes the address
-#. of the Spotifast download page.
+#. of the Spotimir download page.
 #: src/window.rs:58
 #, rust-format
 msgid ""
-"Spotifast needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
+"Spotimir needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
 "virtual machine does not provide one. Install the graphics driver, or turn "
 "on GPU acceleration for the virtual machine. Open {url} to read more?"
 msgstr ""
-"Spotifast 需要支持 OpenGL 2.0 或更高版本的显卡驱动程序，而这台电脑或虚拟机没"
+"Spotimir 需要支持 OpenGL 2.0 或更高版本的显卡驱动程序，而这台电脑或虚拟机没"
 "有提供。请安装显卡驱动程序，或为虚拟机开启 GPU 加速。要打开 {url} 了解更多"
 "吗？"

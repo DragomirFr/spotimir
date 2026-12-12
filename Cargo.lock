@@ -6334,7 +6334,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "spotifast"
+name = "spotimir"
 version = "0.18.0"
 dependencies = [
  "aes 0.8.4",
@@ -6406,6 +6406,7 @@ dependencies = [
  "rand 0.9.5",
  "raw-window-handle",
  "reqwest 0.13.5",
+ "resvg",
  "rfd",
  "ring",
  "rodio",

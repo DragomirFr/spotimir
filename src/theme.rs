@@ -51,9 +51,9 @@ impl Palette {
             text: Color32::from_rgb(0xf2, 0xf4, 0xf6),
             secondary: Color32::from_rgb(0xa9, 0xb1, 0xbc),
             dim: Color32::from_rgb(0x6e, 0x77, 0x84),
-            accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
-            accent_hover: Color32::from_rgb(0x3c, 0xe8, 0x7a),
-            on_accent: Color32::from_rgb(0x0a, 0x14, 0x0e),
+            accent: Color32::from_rgb(0x9d, 0x7b, 0xff),
+            accent_hover: Color32::from_rgb(0xb3, 0x99, 0xff),
+            on_accent: Color32::from_rgb(0x0e, 0x0a, 0x1a),
             danger: Color32::from_rgb(0xf5, 0x71, 0x7f),
             warning: Color32::from_rgb(0xf2, 0xb8, 0x5c),
             overlay: Color32::from_rgb(0x22, 0x27, 0x2e),
@@ -74,8 +74,8 @@ impl Palette {
             text: Color32::from_rgb(0x14, 0x17, 0x1a),
             secondary: Color32::from_rgb(0x53, 0x5b, 0x66),
             dim: Color32::from_rgb(0x8b, 0x93, 0x9e),
-            accent: Color32::from_rgb(0x15, 0xa6, 0x4a),
-            accent_hover: Color32::from_rgb(0x12, 0x8f, 0x40),
+            accent: Color32::from_rgb(0x6d, 0x3f, 0xe0),
+            accent_hover: Color32::from_rgb(0x5a, 0x2f, 0xc4),
             on_accent: Color32::WHITE,
             danger: Color32::from_rgb(0xd6, 0x3b, 0x4c),
             warning: Color32::from_rgb(0xb8, 0x7a, 0x14),
@@ -161,7 +161,7 @@ impl fastframe_theme::Palette for Palette {
 
     /// Menus, tooltips and dialogs follow a file's window when it leaves
     /// `overlay` out, as Omarchy's template and the shared palettes do:
-    /// otherwise they kept Spotifast's own blue-grey on every other theme.
+    /// otherwise they kept Spotimir's own blue-grey on every other theme.
     /// The proportions are the built-in palettes': a step above the window
     /// toward the text in dark ones, the panel in light ones.
     fn derive(&mut self, given: &std::collections::BTreeSet<&str>) {
@@ -191,8 +191,8 @@ pub type ThemePair = fastframe_theme::Pair<Palette>;
 /// user.
 pub fn enable_desktop_themes(catalog: &mut Catalog) {
     catalog.enable_desktop_themes(fastframe_theme::DesktopThemes {
-        slug: "spotifast",
-        omarchy_template: include_str!("../contrib/omarchy/spotifast.json.tpl"),
+        slug: "spotimir",
+        omarchy_template: include_str!("../contrib/omarchy/spotimir.json.tpl"),
         // The first template blended every shade from the background and
         // foreground; an unchanged copy of it is upgraded to Omarchy's own
         // semantic shades.
@@ -249,7 +249,7 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
         ),
         Status::Problem(_) => gettext(
             locale,
-            "Custom themes could not be loaded. Run spotifast reload-themes to try again.",
+            "Custom themes could not be loaded. Run spotimir reload-themes to try again.",
         ),
     }
 }
@@ -457,7 +457,7 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
 fn install_fonts(ctx: &egui::Context) {
     let emoji = egui::FontData::from_static(include_bytes!("../assets/fonts/NotoEmoji.ttf"));
     // fastframe after eef4014 draws the platform's face by default;
-    // Spotifast keeps Inter.
+    // Spotimir keeps Inter.
     let mut fonts = fastframe_fonts::FontSetup::default()
         .primary(fastframe_fonts::Primary::Inter)
         .companion("noto_emoji", std::sync::Arc::new(emoji))
@@ -468,9 +468,9 @@ fn install_fonts(ctx: &egui::Context) {
 
 fastframe_icons::icons! {
     /// Every icon the interface draws. The shared Lucide icons come from
-    /// fastframe-icons; the rest are Spotifast's own files.
+    /// fastframe-icons; the rest are Spotimir's own files.
     pub enum Icon {
-        prefix: "spotifast-icon-",
+        prefix: "spotimir-icon-",
         directory: "../assets/icons/",
         ArrowLeft => lucide "arrow-left",
         ArrowRight => "arrow-right",
@@ -749,7 +749,7 @@ impl fastframe_ui::ButtonStyle for Unpainted {
 /// Horizontal offset that optically centers play triangles.
 ///
 /// Lucide includes a 1/24-width shift; a measured 3% shift centers the icon at
-/// Spotifast's sizes. Use this everywhere instead of per-call adjustments.
+/// Spotimir's sizes. Use this everywhere instead of per-call adjustments.
 pub fn play_glyph_offset(icon: Icon, icon_size: f32) -> Vec2 {
     if matches!(icon, Icon::PlayFilled | Icon::Play) {
         Vec2::new(icon_size * (0.03 - 1.0 / 24.0), 0.0)
@@ -758,14 +758,13 @@ pub fn play_glyph_offset(icon: Icon, icon_size: f32) -> Vec2 {
     }
 }
 
-/// The app's mark, the same picture as the app icon: the polished green
-/// disc with the play triangle, rasterised once per size by
+/// The app's mark, the same picture as the app icon, rasterised once per
+/// size by
 /// `util::app_icon_rgba` and drawn wherever the app shows its logo.
 pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     let ppp = ui.ctx().pixels_per_point();
-    // The raster keeps two pixels of margin on each side of the disc.
-    let pixels = (diameter * ppp).round() as usize + 4;
-    let id = egui::Id::unique(("spotifast-logo", pixels));
+    let pixels = (diameter * ppp).round() as usize;
+    let id = egui::Id::unique(("spotimir-logo", pixels));
     let texture = ui
         .ctx()
         .data(|data| data.get_temp::<egui::TextureHandle>(id))
@@ -776,7 +775,7 @@ pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
             );
             let texture =
                 ui.ctx()
-                    .load_texture("spotifast-logo", image, egui::TextureOptions::LINEAR);
+                    .load_texture("spotimir-logo", image, egui::TextureOptions::LINEAR);
             ui.ctx()
                 .data_mut(|data| data.insert_temp(id, texture.clone()));
             texture
@@ -1229,16 +1228,16 @@ pub(crate) mod tests {
             .values()
             .flat_map(|deltas| deltas.iter())
             .find_map(|delta| match &delta.image {
-                egui::ImageData::Color(image) if image.resolution() == [84, 84] => {
+                egui::ImageData::Color(image) if image.resolution() == [80, 80] => {
                     Some(image.clone())
                 }
                 _ => None,
             })
             .expect("the logo's texture");
-        let icon = crate::util::app_icon_rgba(84);
+        let icon = crate::util::app_icon_rgba(80);
         for (x, y) in [(42, 10), (47, 42), (42, 4)] {
-            let expected = &icon[(y * 84 + x) * 4..(y * 84 + x) * 4 + 4];
-            let got = uploaded.pixels()[y * 84 + x].to_srgba_unmultiplied();
+            let expected = &icon[(y * 80 + x) * 4..(y * 80 + x) * 4 + 4];
+            let got = uploaded.pixels()[y * 80 + x].to_srgba_unmultiplied();
             assert_eq!(&got[..], expected, "pixel {x},{y}");
         }
         output.textures_delta.clear();
@@ -1348,7 +1347,7 @@ pub(crate) mod tests {
     }
 
     /// Palette files name the sixteen colours every app shares and
-    /// Spotifast's own `tint`, and only those: a typo is an invalid file,
+    /// Spotimir's own `tint`, and only those: a typo is an invalid file,
     /// not an ignored colour.
     #[test]
     fn palette_files_set_every_base_colour() {
@@ -1402,8 +1401,8 @@ pub(crate) mod tests {
     fn the_shipped_omarchy_files_are_the_shared_ones() {
         let lines = |text: &str| text.replace("\r\n", "\n");
         assert_eq!(
-            lines(include_str!("../contrib/omarchy/spotifast-theme")),
-            lines(&fastframe_theme::omarchy::hook_script("spotifast"))
+            lines(include_str!("../contrib/omarchy/spotimir-theme")),
+            lines(&fastframe_theme::omarchy::hook_script("spotimir"))
         );
         // The first template was the shared one, so an unchanged copy of it
         // is recognised and upgraded.
@@ -1413,7 +1412,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// Spotifast's own template takes Omarchy's semantic shades: the panels
+    /// Spotimir's own template takes Omarchy's semantic shades: the panels
     /// its darker background, selections its selection, outlines its muted
     /// colour, menus its lighter background.
     #[test]
@@ -1422,7 +1421,7 @@ pub(crate) mod tests {
             darker_background\t#181d20\nlighter_background\t#343f44\nforeground\t#d3c6aa\n\
             muted\t#475258\nselection\t#3d484d\nred\t#e67e80\nyellow\t#dbbc7f\nmode\tdark\n";
         let text = fastframe_theme::omarchy::render_seed::<Palette>(
-            include_str!("../contrib/omarchy/spotifast.json.tpl"),
+            include_str!("../contrib/omarchy/spotimir.json.tpl"),
             colors,
         )
         .unwrap();
@@ -1544,7 +1543,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_local_palette_keeps_spotifasts_widget_style_local() {
+    fn a_local_palette_keeps_spotimirs_widget_style_local() {
         let ctx = egui::Context::default();
         apply(&ctx, &Palette::light());
         let dark = Palette::dark();
@@ -1667,7 +1666,7 @@ pub(crate) mod tests {
 
     /// Both spinners, the bare one and the one in a circle, step ten times
     /// a second, fastframe-ui's default for an indicator without a value
-    /// now that Spotifast keeps no spinner style of its own, and draw no
+    /// now that Spotimir keeps no spinner style of its own, and draw no
     /// more frames than that; in a background window they hold still and
     /// ask for none once drawn.
     #[test]

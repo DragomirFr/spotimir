@@ -25,15 +25,15 @@ security import "$certificate" -P "$APPLE_CERTIFICATE_PASSWORD" -k "$keychain" -
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
 security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
 mkdir -p dist
-app='dist/Spotifast Preview.app'
-bash packaging/macos/bundle.sh target/release/spotifast "$app" "$PREVIEW_VERSION"
+app='dist/Spotimir Preview.app'
+bash packaging/macos/bundle.sh target/release/spotimir "$app" "$PREVIEW_VERSION"
 # Retain the stable signing identity so its keychain grants remain accessible.
-# macOS runs one Spotifast copy at a time; the preview shares its saved setup.
-/usr/libexec/PlistBuddy -c 'Set :CFBundleName Spotifast Preview' "$app/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Spotifast Preview' "$app/Contents/Info.plist"
+# macOS runs one Spotimir copy at a time; the preview shares its saved setup.
+/usr/libexec/PlistBuddy -c 'Set :CFBundleName Spotimir Preview' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Spotimir Preview' "$app/Contents/Info.plist"
 codesign --force --timestamp --options runtime --sign "$APPLE_SIGNING_IDENTITY" "$app"
 codesign --verify --strict "$app"
-zip='dist/Spotifast-Preview-Mac.zip'
+zip='dist/Spotimir-Preview-Mac.zip'
 ditto -c -k --keepParent "$app" "$zip"
 xcrun notarytool submit "$zip" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
 xcrun stapler staple "$app"

@@ -160,7 +160,7 @@ pub(crate) fn plain_client() -> reqwest::Client {
 }
 
 fn user_agent() -> &'static str {
-    concat!("Spotifast/", env!("CARGO_PKG_VERSION"))
+    concat!("Spotimir/", env!("CARGO_PKG_VERSION"))
 }
 
 #[cfg(test)]
@@ -191,10 +191,7 @@ mod tests {
     fn replacing_the_client_is_visible_to_clones() {
         let http = Http::default();
         let clone = http.clone();
-        let replacement = plain_builder()
-            .user_agent("spotifast-test")
-            .build()
-            .unwrap();
+        let replacement = plain_builder().user_agent("spotimir-test").build().unwrap();
         http.replace(replacement.clone());
         // Distinct Client values still share the pool after a replace; the
         // lock is what matters, and a second replace of a dummy client

@@ -1,14 +1,14 @@
-# Dutch translation of the Spotifast navigation pilot.
-# Distributed under the same MIT license as Spotifast.
+# Dutch translation of the Spotimir navigation pilot.
+# Distributed under the same MIT license as Spotimir.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Spotifast\n"
+"Project-Id-Version: Spotimir\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
 "POT-Creation-Date: 2026-12-12 12:41+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
-"Last-Translator: Spotifast contributors\n"
+"Last-Translator: Spotimir contributors\n"
 "Language-Team: Dutch\n"
 "Language: nl\n"
 "MIME-Version: 1.0\n"
@@ -307,8 +307,8 @@ msgid "Mute"
 msgstr "Dempen"
 
 #: src/ui/player_bar.rs:1056
-msgid "This device's volume can't be changed from Spotifast"
-msgstr "Het volume van dit apparaat kan niet vanuit Spotifast worden gewijzigd"
+msgid "This device's volume can't be changed from Spotimir"
+msgstr "Het volume van dit apparaat kan niet vanuit Spotimir worden gewijzigd"
 
 #: src/ui/player_bar.rs:1076 src/ui/devices.rs:400
 msgid "Connect to a device"
@@ -457,9 +457,9 @@ msgstr "Je bent offline"
 #: src/ui/collection.rs:3230 src/ui/collection.rs:3489 src/ui/home.rs:34
 #: src/ui/library.rs:263 src/ui/show.rs:69 src/ui/show.rs:115
 #: src/ui/show.rs:145
-msgid "Spotifast will reconnect automatically when your connection returns."
+msgid "Spotimir will reconnect automatically when your connection returns."
 msgstr ""
-"Spotifast maakt automatisch opnieuw verbinding zodra je verbinding is "
+"Spotimir maakt automatisch opnieuw verbinding zodra je verbinding is "
 "hersteld."
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
@@ -733,8 +733,8 @@ msgid "Restoring proxy settings"
 msgstr "Proxyinstellingen worden hersteld"
 
 #: src/app.rs:1876
-msgid "Couldn't change how Spotifast starts with your computer."
-msgstr "Kan niet wijzigen hoe Spotifast met je computer start."
+msgid "Couldn't change how Spotimir starts with your computer."
+msgstr "Kan niet wijzigen hoe Spotimir met je computer start."
 
 #: src/app.rs:2191 src/ui/soloist.rs:894
 msgid "Starting Soloist…"
@@ -759,7 +759,7 @@ msgstr "Verbinden met Spotify…"
 msgid "Cleared {size} of audio"
 msgstr "{size} aan audio gewist"
 
-#. Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
+#. Translators: Files in the audio cache that Spotimir did not put there, such as .DS_Store. They were not deleted.
 #: src/app.rs:3078
 #, rust-format
 msgid "{count} unrecognized file was left in place."
@@ -802,12 +802,12 @@ msgstr ""
 #. Translators: {version} is a version number such as 1.4.0.
 #: src/app.rs:3404
 #, rust-format
-msgid "Spotifast {version} is available"
-msgstr "Spotifast {version} is beschikbaar"
+msgid "Spotimir {version} is available"
+msgstr "Spotimir {version} is beschikbaar"
 
 #: src/app.rs:3415
-msgid "Spotifast is up to date"
-msgstr "Spotifast is up-to-date"
+msgid "Spotimir is up to date"
+msgstr "Spotimir is up-to-date"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:3423
@@ -825,28 +825,28 @@ msgstr ""
 
 #: src/app.rs:3498
 msgid ""
-"Spotify's new Soloist build kept crashing on this computer, so Spotifast "
+"Spotify's new Soloist build kept crashing on this computer, so Spotimir "
 "went back to the previous one."
 msgstr ""
 "De nieuwe build van Soloist van Spotify bleef op deze computer crashen, dus "
-"Spotifast is teruggegaan naar de vorige."
+"Spotimir is teruggegaan naar de vorige."
 
 #: src/app.rs:3509
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: no "
+"Soloist will use this key until Spotimir quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
 "KWallet, to keep the key."
 msgstr ""
-"Soloist gebruikt deze sleutel tot je Spotifast afsluit, maar kan hem niet "
+"Soloist gebruikt deze sleutel tot je Spotimir afsluit, maar kan hem niet "
 "opslaan: er antwoordde geen backend voor het Secret-portaal. Schakel er een "
 "in, zoals GNOME Keyring of KWallet, om de sleutel te bewaren."
 
 #: src/app.rs:3511
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: the "
+"Soloist will use this key until Spotimir quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
-"Soloist gebruikt deze sleutel tot je Spotifast afsluit, maar kan hem niet "
+"Soloist gebruikt deze sleutel tot je Spotimir afsluit, maar kan hem niet "
 "opslaan: de opslag voor inloggegevens van het systeem is niet beschikbaar. "
 "Ontgrendel of activeer die om de sleutel te bewaren."
 
@@ -1083,8 +1083,8 @@ msgid "This song's album is not on Spotify"
 msgstr "Het album van dit nummer staat niet op Spotify"
 
 #: src/app.rs:10684
-msgid "Spotifast cannot open this kind of Spotify link"
-msgstr "Spotifast kan dit soort Spotify-link niet openen"
+msgid "Spotimir cannot open this kind of Spotify link"
+msgstr "Spotimir kan dit soort Spotify-link niet openen"
 
 #: src/app.rs:10933
 msgid "Nothing is playing. Pick something first"
@@ -1404,22 +1404,22 @@ msgstr "Spotify-registratie"
 
 #: src/ui/settings.rs:541
 msgid ""
-"You're still on the shared sign-in Spotifast used before, which Spotify can "
-"stop accepting at any time. Register Spotifast to keep listening."
+"You're still on the shared sign-in Spotimir used before, which Spotify can "
+"stop accepting at any time. Register Spotimir to keep listening."
 msgstr ""
-"Je gebruikt nog de gedeelde aanmelding die Spotifast eerder gebruikte, en "
-"Spotify kan die op elk moment weigeren. Registreer Spotifast om te blijven "
+"Je gebruikt nog de gedeelde aanmelding die Spotimir eerder gebruikte, en "
+"Spotify kan die op elk moment weigeren. Registreer Spotimir om te blijven "
 "luisteren."
 
 #: src/ui/settings.rs:546
-msgid "Spotifast connects with the Client ID you registered with Spotify."
+msgid "Spotimir connects with the Client ID you registered with Spotify."
 msgstr ""
-"Spotifast verbindt met de Client ID die je bij Spotify hebt geregistreerd."
+"Spotimir verbindt met de Client ID die je bij Spotify hebt geregistreerd."
 
 #: src/ui/settings.rs:551 src/ui/dialogs.rs:54 src/ui/login.rs:456
 #: src/ui/mod.rs:439
-msgid "Register Spotifast"
-msgstr "Spotifast registreren"
+msgid "Register Spotimir"
+msgstr "Spotimir registreren"
 
 #: src/ui/settings.rs:554
 msgid "It takes about two minutes in Spotify's developer dashboard."
@@ -1427,8 +1427,8 @@ msgstr ""
 "Dit duurt ongeveer twee minuten in het ontwikkelaarsdashboard van Spotify."
 
 #: src/ui/settings.rs:559
-msgid "Spotifast registered"
-msgstr "Spotifast geregistreerd"
+msgid "Spotimir registered"
+msgstr "Spotimir geregistreerd"
 
 #: src/ui/settings.rs:563
 msgid ""
@@ -1438,8 +1438,8 @@ msgstr ""
 "gedeelde aanmelding."
 
 #: src/ui/settings.rs:568
-msgid "Spotifast uses your Client ID for Spotify's Web API."
-msgstr "Spotifast gebruikt je Client ID voor de Web API van Spotify."
+msgid "Spotimir uses your Client ID for Spotify's Web API."
+msgstr "Spotimir gebruikt je Client ID voor de Web API van Spotify."
 
 #: src/ui/settings.rs:574
 msgid "Authorize your Client ID"
@@ -1593,16 +1593,16 @@ msgstr "Speelt nummers af zonder stilte ertussen."
 
 #: src/ui/settings.rs:802
 msgid ""
-"Spotifast hides to the system tray. Quit from the tray menu or with Ctrl+Q."
+"Spotimir hides to the system tray. Quit from the tray menu or with Ctrl+Q."
 msgstr ""
-"Spotifast verdwijnt naar het systeemvak. Sluit af via het menu in het "
+"Spotimir verdwijnt naar het systeemvak. Sluit af via het menu in het "
 "systeemvak of met Ctrl+Q."
 
 #: src/ui/settings.rs:807
 msgid ""
-"Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
+"Spotimir hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
 msgstr ""
-"Spotifast verdwijnt naar de menubalk. Sluit af via het symbool in de "
+"Spotimir verdwijnt naar de menubalk. Sluit af via het symbool in de "
 "menubalk of met Cmd+Q."
 
 #: src/ui/settings.rs:813
@@ -1641,10 +1641,10 @@ msgstr "Lokale bestanden"
 
 #: src/ui/settings.rs:839
 msgid ""
-"When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
+"When off, Spotimir lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
 msgstr ""
-"Uit: Spotifast staat alleen in de menubalk en verschijnt niet in Cmd+Tab. "
+"Uit: Spotimir staat alleen in de menubalk en verschijnt niet in Cmd+Tab. "
 "Open het via het symbool in de menubalk."
 
 #: src/ui/settings.rs:845
@@ -1816,9 +1816,9 @@ msgstr ""
 
 #: src/ui/settings.rs:1300
 msgid ""
-"Draw Spotifast's own title bar and window buttons instead of the desktop's."
+"Draw Spotimir's own title bar and window buttons instead of the desktop's."
 msgstr ""
-"Teken de eigen titelbalk en vensterknoppen van Spotifast in plaats van die "
+"Teken de eigen titelbalk en vensterknoppen van Spotimir in plaats van die "
 "van de desktop."
 
 #: src/ui/settings.rs:1308
@@ -2031,36 +2031,36 @@ msgstr "Presets"
 #: src/ui/settings.rs:2078
 #, rust-format
 msgid ""
-"None yet in {folder}. Add .milk files here. Spotifast downloads presets when "
+"None yet in {folder}. Add .milk files here. Spotimir downloads presets when "
 "MilkDrop first opens with an empty folder."
 msgstr ""
-"Nog geen in {folder}. Zet hier .milk-bestanden neer. Spotifast downloadt "
+"Nog geen in {folder}. Zet hier .milk-bestanden neer. Spotimir downloadt "
 "presets als MilkDrop voor het eerst opent met een lege map."
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
 #: src/ui/settings.rs:2084
 #, rust-format
 msgid ""
-"One preset in {folder}. Add .milk files here. Spotifast downloads presets "
+"One preset in {folder}. Add .milk files here. Spotimir downloads presets "
 "when MilkDrop first opens with an empty folder."
 msgstr ""
-"Eén preset in {folder}. Zet hier .milk-bestanden neer. Spotifast downloadt "
+"Eén preset in {folder}. Zet hier .milk-bestanden neer. Spotimir downloadt "
 "presets als MilkDrop voor het eerst opent met een lege map."
 
 #. Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
 #: src/ui/settings.rs:2090
 #, rust-format
 msgid ""
-"{count} preset in {folder}. Add .milk files here. Spotifast downloads "
+"{count} preset in {folder}. Add .milk files here. Spotimir downloads "
 "presets when MilkDrop first opens with an empty folder."
 msgid_plural ""
-"{count} presets in {folder}. Add .milk files here. Spotifast downloads "
+"{count} presets in {folder}. Add .milk files here. Spotimir downloads "
 "presets when MilkDrop first opens with an empty folder."
 msgstr[0] ""
-"{count} preset in {folder}. Zet hier .milk-bestanden neer. Spotifast "
+"{count} preset in {folder}. Zet hier .milk-bestanden neer. Spotimir "
 "downloadt presets als MilkDrop voor het eerst opent met een lege map."
 msgstr[1] ""
-"{count} presets in {folder}. Zet hier .milk-bestanden neer. Spotifast "
+"{count} presets in {folder}. Zet hier .milk-bestanden neer. Spotimir "
 "downloadt presets als MilkDrop voor het eerst opent met een lege map."
 
 #: src/ui/settings.rs:2099
@@ -2234,10 +2234,10 @@ msgstr ""
 #: src/ui/settings.rs:2462
 msgid ""
 "Downloads new releases in the background and installs them the next time "
-"Spotifast starts."
+"Spotimir starts."
 msgstr ""
 "Downloadt nieuwe versies op de achtergrond en installeert ze wanneer "
-"Spotifast de volgende keer start."
+"Spotimir de volgende keer start."
 
 #: src/ui/settings.rs:2496 src/ui/show.rs:42
 msgid "About"
@@ -2292,8 +2292,8 @@ msgid "In the tray"
 msgstr "In het systeemvak"
 
 #: src/ui/settings.rs:2637
-msgid "Allow Spotifast in System Settings, General, Login Items."
-msgstr "Sta Spotifast toe in Systeeminstellingen, Algemeen, Inlogonderdelen."
+msgid "Allow Spotimir in System Settings, General, Login Items."
+msgstr "Sta Spotimir toe in Systeeminstellingen, Algemeen, Inlogonderdelen."
 
 #: src/ui/settings.rs:2643
 msgid ""
@@ -2312,12 +2312,12 @@ msgstr ""
 "sluit’. Tot die tijd opent het venster."
 
 #: src/ui/settings.rs:2654
-msgid "Open Spotifast when you log in, with its window or in the menu bar."
-msgstr "Open Spotifast als je inlogt, met het venster of in de menubalk."
+msgid "Open Spotimir when you log in, with its window or in the menu bar."
+msgstr "Open Spotimir als je inlogt, met het venster of in de menubalk."
 
 #: src/ui/settings.rs:2659
-msgid "Open Spotifast when you log in, with its window or in the tray."
-msgstr "Open Spotifast als je inlogt, met het venster of in het systeemvak."
+msgid "Open Spotimir when you log in, with its window or in the tray."
+msgstr "Open Spotimir als je inlogt, met het venster of in het systeemvak."
 
 #: src/ui/settings.rs:2765
 msgctxt "language"
@@ -2344,10 +2344,10 @@ msgstr "Luister met Spotify Soloist"
 
 #: src/ui/soloist.rs:320
 msgid ""
-"Spotify's own player, running on this computer. Spotifast sets it up and "
+"Spotify's own player, running on this computer. Spotimir sets it up and "
 "keeps it updated."
 msgstr ""
-"De eigen speler van Spotify, op deze computer. Spotifast stelt hem in en "
+"De eigen speler van Spotify, op deze computer. Spotimir stelt hem in en "
 "houdt hem bijgewerkt."
 
 #: src/ui/soloist.rs:326
@@ -2355,8 +2355,8 @@ msgid "Get your personal key from Spotify."
 msgstr "Haal je persoonlijke sleutel op bij Spotify."
 
 #: src/ui/soloist.rs:327
-msgid "Spotifast downloads the player."
-msgstr "Spotifast downloadt de speler."
+msgid "Spotimir downloads the player."
+msgstr "Spotimir downloadt de speler."
 
 #: src/ui/soloist.rs:328
 msgid "Choose it once in the Spotify app."
@@ -2380,10 +2380,10 @@ msgstr "Haal je Soloist-sleutel op"
 
 #: src/ui/soloist.rs:373
 msgid ""
-"Spotify gives each Premium account its own key. Spotifast keeps it in your "
+"Spotify gives each Premium account its own key. Spotimir keeps it in your "
 "system's credential store."
 msgstr ""
-"Spotify geeft elk Premium-account een eigen sleutel. Spotifast bewaart die "
+"Spotify geeft elk Premium-account een eigen sleutel. Spotimir bewaart die "
 "in de referentieopslag van je systeem."
 
 #: src/ui/soloist.rs:389
@@ -2539,8 +2539,8 @@ msgid "Soloist needs your key"
 msgstr "Soloist heeft je sleutel nodig"
 
 #: src/ui/soloist.rs:780 src/ui/soloist.rs:901
-msgid "Spotifast can't find the key you saved."
-msgstr "Spotifast kan je opgeslagen sleutel niet vinden."
+msgid "Spotimir can't find the key you saved."
+msgstr "Spotimir kan je opgeslagen sleutel niet vinden."
 
 #: src/ui/soloist.rs:783 src/ui/soloist.rs:1048
 msgid "Add your key"
@@ -2665,17 +2665,17 @@ msgstr "Dat lijkt geen Soloist-sleutel."
 
 #: src/soloist/mod.rs:88
 msgid ""
-"Spotifast couldn't reach your saved key. Unlock the system credential store "
+"Spotimir couldn't reach your saved key. Unlock the system credential store "
 "and try again."
 msgstr ""
-"Spotifast kan je opgeslagen sleutel niet bereiken. Ontgrendel de "
+"Spotimir kan je opgeslagen sleutel niet bereiken. Ontgrendel de "
 "referentieopslag van het systeem en probeer het opnieuw."
 
 #: src/soloist/mod.rs:92
 msgid ""
-"Spotifast couldn't download Soloist. Check your connection and try again."
+"Spotimir couldn't download Soloist. Check your connection and try again."
 msgstr ""
-"Spotifast kan Soloist niet downloaden. Controleer je verbinding en probeer "
+"Spotimir kan Soloist niet downloaden. Controleer je verbinding en probeer "
 "het opnieuw."
 
 #: src/soloist/mod.rs:96
@@ -2850,9 +2850,9 @@ msgstr ""
 
 #: src/theme.rs:252
 msgid ""
-"Custom themes could not be loaded. Run spotifast reload-themes to try again."
+"Custom themes could not be loaded. Run spotimir reload-themes to try again."
 msgstr ""
-"Aangepaste thema's kunnen niet worden geladen. Voer spotifast reload-themes "
+"Aangepaste thema's kunnen niet worden geladen. Voer spotimir reload-themes "
 "uit om het opnieuw te proberen."
 
 #: src/ui/artist.rs:35
@@ -3072,18 +3072,18 @@ msgid "Play here"
 msgstr "Hier afspelen"
 
 #: src/ui/dialogs.rs:48
-msgid "Register Spotifast with Spotify"
-msgstr "Spotifast registreren bij Spotify"
+msgid "Register Spotimir with Spotify"
+msgstr "Spotimir registreren bij Spotify"
 
 #: src/ui/dialogs.rs:50
 msgid ""
-"You're on the shared sign-in Spotifast used before. Spotifast no longer "
-"offers it, and Spotify can stop accepting it at any time. Register Spotifast "
+"You're on the shared sign-in Spotimir used before. Spotimir no longer "
+"offers it, and Spotify can stop accepting it at any time. Register Spotimir "
 "so nothing stops your music. It takes about two minutes."
 msgstr ""
-"Je gebruikt de gedeelde aanmelding die Spotifast eerder gebruikte. Spotifast "
+"Je gebruikt de gedeelde aanmelding die Spotimir eerder gebruikte. Spotimir "
 "biedt die niet meer aan, en Spotify kan die op elk moment weigeren. "
-"Registreer Spotifast, zodat je muziek niet stopt. Het duurt ongeveer twee "
+"Registreer Spotimir, zodat je muziek niet stopt. Het duurt ongeveer twee "
 "minuten."
 
 #: src/ui/dialogs.rs:68
@@ -3132,10 +3132,10 @@ msgstr "Met dit account kun je hier geen muziek afspelen"
 #: src/ui/dialogs.rs:212
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
-"cannot play music through Spotifast."
+"cannot play music through Spotimir."
 msgstr ""
 "Afspelen vereist Spotify Premium. Met een Free-account kun je bladeren en "
-"zoeken, maar geen muziek afspelen via Spotifast."
+"zoeken, maar geen muziek afspelen via Spotimir."
 
 #: src/ui/dialogs.rs:221
 msgid "OK"
@@ -3502,8 +3502,8 @@ msgstr "Nieuwe albums en singles van artiesten die je volgt verschijnen hier."
 
 #: src/ui/login.rs:156
 #, rust-format
-msgid "Spotifast {version} • not affiliated with Spotify"
-msgstr "Spotifast {version} • niet verbonden aan Spotify"
+msgid "Spotimir {version} • not affiliated with Spotify"
+msgstr "Spotimir {version} • niet verbonden aan Spotify"
 
 #: src/ui/login.rs:170
 msgid ""
@@ -3531,11 +3531,11 @@ msgstr ""
 
 #: src/ui/login.rs:182
 msgid ""
-"Spotify no longer accepts the shared sign-in Spotifast used before. Register "
-"Spotifast to keep listening."
+"Spotify no longer accepts the shared sign-in Spotimir used before. Register "
+"Spotimir to keep listening."
 msgstr ""
-"Spotify accepteert de gedeelde aanmelding die Spotifast eerder gebruikte "
-"niet meer. Registreer Spotifast om te blijven luisteren."
+"Spotify accepteert de gedeelde aanmelding die Spotimir eerder gebruikte "
+"niet meer. Registreer Spotimir om te blijven luisteren."
 
 #: src/ui/login.rs:219
 msgid "A native Spotify client."
@@ -3564,15 +3564,15 @@ msgstr "Inloggen met Spotify"
 
 #: src/ui/login.rs:321
 msgid ""
-"Sign in through your browser. Spotifast never sees your password. Local "
+"Sign in through your browser. Spotimir never sees your password. Local "
 "playback needs Spotify Premium."
 msgstr ""
-"Log in via je browser. Spotifast ziet je wachtwoord nooit. Lokaal afspelen "
+"Log in via je browser. Spotimir ziet je wachtwoord nooit. Lokaal afspelen "
 "vereist Spotify Premium."
 
 #: src/ui/login.rs:330
-msgid "How to register Spotifast"
-msgstr "Zo registreer je Spotifast"
+msgid "How to register Spotimir"
+msgstr "Zo registreer je Spotimir"
 
 #: src/ui/login.rs:354
 msgid "Proxy Settings"
@@ -3588,10 +3588,10 @@ msgstr ""
 
 #: src/ui/login.rs:464
 msgid ""
-"Spotify asks you to register Spotifast once, on an account with Premium. It "
+"Spotify asks you to register Spotimir once, on an account with Premium. It "
 "takes about two minutes and gives you a Client ID."
 msgstr ""
-"Spotify vraagt je Spotifast eenmalig te registreren, op een account met "
+"Spotify vraagt je Spotimir eenmalig te registreren, op een account met "
 "Premium. Het duurt ongeveer twee minuten en je krijgt er een Client ID voor "
 "terug."
 
@@ -3623,11 +3623,11 @@ msgstr "Spotify is traag met de gedeelde aanmelding."
 
 #: src/ui/mod.rs:434
 msgid ""
-"Spotifast no longer offers the shared sign-in, and Spotify can stop "
-"accepting it at any time. Register Spotifast and you won't have to wait."
+"Spotimir no longer offers the shared sign-in, and Spotify can stop "
+"accepting it at any time. Register Spotimir and you won't have to wait."
 msgstr ""
-"Spotifast biedt de gedeelde aanmelding niet meer aan, en Spotify kan die op "
-"elk moment weigeren. Registreer Spotifast, dan hoef je niet te wachten."
+"Spotimir biedt de gedeelde aanmelding niet meer aan, en Spotify kan die op "
+"elk moment weigeren. Registreer Spotimir, dan hoef je niet te wachten."
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
@@ -3637,11 +3637,11 @@ msgstr "Waarom?"
 
 #: src/ui/mod.rs:468
 msgid ""
-"Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
+"Spotify refused the key that unlocks the audio. Spotimir can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
 "another Spotify device."
 msgstr ""
-"Spotify weigerde de sleutel die het geluid ontgrendelt. Spotifast kan daar "
+"Spotify weigerde de sleutel die het geluid ontgrendelt. Spotimir kan daar "
 "niets aan doen, maar soms lost het zich vanzelf op. Je kunt nog steeds "
 "afspelen op je telefoon of een ander Spotify-apparaat."
 
@@ -3883,9 +3883,9 @@ msgstr "Wat wil je afspelen?"
 
 #: src/ui/topbar.rs:559
 msgid ""
-"Spotifast is offline. Reconnecting automatically when connection returns."
+"Spotimir is offline. Reconnecting automatically when connection returns."
 msgstr ""
-"Spotifast is offline. Er wordt automatisch opnieuw verbinding gemaakt zodra "
+"Spotimir is offline. Er wordt automatisch opnieuw verbinding gemaakt zodra "
 "de verbinding is hersteld."
 
 #: src/ui/topbar.rs:587
@@ -3919,8 +3919,8 @@ msgid "Version {version} is available."
 msgstr "Versie {version} is beschikbaar."
 
 #: src/ui/update.rs:21
-msgid "Update Spotifast"
-msgstr "Spotifast bijwerken"
+msgid "Update Spotimir"
+msgstr "Spotimir bijwerken"
 
 #: src/ui/update.rs:53
 msgid "Close update"
@@ -3935,13 +3935,13 @@ msgid "Ready to install"
 msgstr "Klaar om te installeren"
 
 #: src/ui/update.rs:118
-msgid "Music playing on this computer will stop when Spotifast restarts."
-msgstr "Muziek die op deze computer speelt, stopt als Spotifast herstart."
+msgid "Music playing on this computer will stop when Spotimir restarts."
+msgstr "Muziek die op deze computer speelt, stopt als Spotimir herstart."
 
 #: src/ui/update.rs:131
-msgid "If you don't restart now, it installs the next time Spotifast starts."
+msgid "If you don't restart now, it installs the next time Spotimir starts."
 msgstr ""
-"Als je nu niet herstart, wordt de update geïnstalleerd wanneer Spotifast de "
+"Als je nu niet herstart, wordt de update geïnstalleerd wanneer Spotimir de "
 "volgende keer start."
 
 #: src/ui/update.rs:139
@@ -3987,19 +3987,19 @@ msgstr "Geïnstalleerd vanuit de AUR. Werk het bij met deze opdracht:"
 #: src/ui/update.rs:291
 msgid ""
 "Installed from the Fedora COPR, which no longer gets new versions. Move to "
-"Spotifast's package repository with this command:"
+"Spotimir's package repository with this command:"
 msgstr ""
 "Geïnstalleerd vanuit de Fedora COPR, die geen nieuwe versies meer krijgt. "
-"Stap met deze opdracht over op de pakketbron van Spotifast:"
+"Stap met deze opdracht over op de pakketbron van Spotimir:"
 
 #. Translators: a command to copy follows.
 #: src/ui/update.rs:298
 msgid ""
-"Installed from a downloaded package. Add Spotifast's package repository, "
+"Installed from a downloaded package. Add Spotimir's package repository, "
 "which updates it with the rest of your system, with this command:"
 msgstr ""
 "Geïnstalleerd vanuit een gedownload pakket. Voeg met deze opdracht de "
-"pakketbron van Spotifast toe, die het samen met de rest van je systeem "
+"pakketbron van Spotimir toe, die het samen met de rest van je systeem "
 "bijwerkt:"
 
 #. Translators: a command to copy follows.
@@ -4315,8 +4315,8 @@ msgstr ""
 "bureaublad."
 
 #: src/window.rs:31
-msgid "Spotifast cannot open its window"
-msgstr "Spotifast kan zijn venster niet openen"
+msgid "Spotimir cannot open its window"
+msgstr "Spotimir kan zijn venster niet openen"
 
 #: src/window.rs:34
 msgid "Open page"
@@ -4324,24 +4324,24 @@ msgstr "Pagina openen"
 
 #: src/window.rs:51
 msgid ""
-"On Windows on ARM, the OpenGL that Spotifast draws with comes from "
+"On Windows on ARM, the OpenGL that Spotimir draws with comes from "
 "Microsoft's OpenCL, OpenGL & Vulkan Compatibility Pack. Open its Microsoft "
 "Store page to install or repair it?"
 msgstr ""
-"Op Windows on ARM komt de OpenGL waarmee Spotifast tekent uit het OpenCL, "
+"Op Windows on ARM komt de OpenGL waarmee Spotimir tekent uit het OpenCL, "
 "OpenGL & Vulkan Compatibility Pack van Microsoft. De pagina in de Microsoft "
 "Store openen om het te installeren of te herstellen?"
 
 #. Translators: Keep {url} exactly as written. It becomes the address
-#. of the Spotifast download page.
+#. of the Spotimir download page.
 #: src/window.rs:58
 #, rust-format
 msgid ""
-"Spotifast needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
+"Spotimir needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
 "virtual machine does not provide one. Install the graphics driver, or turn "
 "on GPU acceleration for the virtual machine. Open {url} to read more?"
 msgstr ""
-"Spotifast heeft een grafisch stuurprogramma met OpenGL 2.0 of nieuwer nodig, "
+"Spotimir heeft een grafisch stuurprogramma met OpenGL 2.0 of nieuwer nodig, "
 "en deze pc of virtuele machine biedt dat niet. Installeer het grafische "
 "stuurprogramma of zet GPU-versnelling aan voor de virtuele machine. {url} "
 "openen voor meer informatie?"

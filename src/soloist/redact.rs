@@ -103,9 +103,9 @@ mod tests {
     fn paths_lose_the_home_folder_and_the_account_hash() {
         assert_eq!(
             redaction().line(
-                "cache_path: /home/listener/.local/state/spotifast/soloist/accounts/f7f49c0c05e545f5e3f6df87701985c698004da4a554e79a38a4e0f968460bb1/cache"
+                "cache_path: /home/listener/.local/state/spotimir/soloist/accounts/f7f49c0c05e545f5e3f6df87701985c698004da4a554e79a38a4e0f968460bb1/cache"
             ),
-            "cache_path: ~/.local/state/spotifast/soloist/accounts/<id>/cache"
+            "cache_path: ~/.local/state/spotimir/soloist/accounts/<id>/cache"
         );
     }
 
@@ -113,8 +113,8 @@ mod tests {
     fn identifiers_and_queries_go_but_tracks_and_numbers_stay() {
         let redaction = redaction();
         assert_eq!(
-            redaction.line("ready, device_name=Spotifast Soloist (768242fc) device_id=5bda7d0a-e14f-490f-a362-06502dd229f2"),
-            "ready, device_name=Spotifast Soloist (768242fc) device_id=<id>"
+            redaction.line("ready, device_name=Spotimir Soloist (768242fc) device_id=5bda7d0a-e14f-490f-a362-06502dd229f2"),
+            "ready, device_name=Spotimir Soloist (768242fc) device_id=<id>"
         );
         assert_eq!(
             redaction.line(

@@ -1,7 +1,7 @@
-# The machine Spotifast's Linux checks run on, for any Takt worker: the
+# The machine Spotimir's Linux checks run on, for any Takt worker: the
 # same packages CI installs on ubuntu-latest, the toolchain
 # rust-toolchain.toml pins, and cargo-xwin with its Windows SDK for the
-# Windows clippy. It builds and tests Spotifast; it is not a way to run it.
+# Windows clippy. It builds and tests Spotimir; it is not a way to run it.
 # Ubuntu 26.04 rather than CI's 24.04: the MSVC headers cargo-xwin fetches
 # need Clang 19 or newer, and 24.04 has 18.
 FROM ubuntu:26.04

@@ -15,7 +15,7 @@ fn main() -> anyhow::Result<()> {
         let start = Instant::now();
         let first = AtomicU64::new(u64::MAX);
         let receivers =
-            spotifast::zeroconf::discover_with_updates(Duration::from_secs(3), |rows| {
+            spotimir::zeroconf::discover_with_updates(Duration::from_secs(3), |rows| {
                 if !batch && !rows.is_empty() {
                     let _ = first.compare_exchange(
                         u64::MAX,
@@ -25,7 +25,7 @@ fn main() -> anyhow::Result<()> {
                     );
                 }
             })?;
-        let receivers = spotifast::zeroconf::resolve_receivers(receivers)?;
+        let receivers = spotimir::zeroconf::resolve_receivers(receivers)?;
         let final_ms = start.elapsed().as_millis();
         if batch && receivers.iter().any(|row| row.cast) {
             first.store(final_ms as u64, Ordering::Relaxed);

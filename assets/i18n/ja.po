@@ -1,14 +1,14 @@
-# Japanese translation of the Spotifast navigation pilot.
-# Distributed under the same MIT license as Spotifast.
+# Japanese translation of the Spotimir navigation pilot.
+# Distributed under the same MIT license as Spotimir.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Spotifast\n"
+"Project-Id-Version: Spotimir\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
 "POT-Creation-Date: 2026-12-12 12:41+0100\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
-"Last-Translator: Spotifast contributors\n"
+"Last-Translator: Spotimir contributors\n"
 "Language-Team: Japanese\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
@@ -303,8 +303,8 @@ msgid "Mute"
 msgstr "ミュート"
 
 #: src/ui/player_bar.rs:1056
-msgid "This device's volume can't be changed from Spotifast"
-msgstr "このデバイスの音量は Spotifast から変更できません"
+msgid "This device's volume can't be changed from Spotimir"
+msgstr "このデバイスの音量は Spotimir から変更できません"
 
 #: src/ui/player_bar.rs:1076 src/ui/devices.rs:400
 msgid "Connect to a device"
@@ -453,8 +453,8 @@ msgstr "オフラインです"
 #: src/ui/collection.rs:3230 src/ui/collection.rs:3489 src/ui/home.rs:34
 #: src/ui/library.rs:263 src/ui/show.rs:69 src/ui/show.rs:115
 #: src/ui/show.rs:145
-msgid "Spotifast will reconnect automatically when your connection returns."
-msgstr "接続が回復すると、Spotifastは自動的に再接続します。"
+msgid "Spotimir will reconnect automatically when your connection returns."
+msgstr "接続が回復すると、Spotimirは自動的に再接続します。"
 
 #. Translators: Keep {error} unchanged. It is the original failure detail.
 #: src/ui/lyrics.rs:260 src/ui/lyrics.rs:569 src/ui/lyrics.rs:972
@@ -725,8 +725,8 @@ msgid "Restoring proxy settings"
 msgstr "プロキシ設定を復元中"
 
 #: src/app.rs:1876
-msgid "Couldn't change how Spotifast starts with your computer."
-msgstr "コンピュータの起動時のSpotifastの開き方を変更できませんでした。"
+msgid "Couldn't change how Spotimir starts with your computer."
+msgstr "コンピュータの起動時のSpotimirの開き方を変更できませんでした。"
 
 #: src/app.rs:2191 src/ui/soloist.rs:894
 msgid "Starting Soloist…"
@@ -751,7 +751,7 @@ msgstr "Spotifyに接続中…"
 msgid "Cleared {size} of audio"
 msgstr "音声データを{size}削除しました"
 
-#. Translators: Files in the audio cache that Spotifast did not put there, such as .DS_Store. They were not deleted.
+#. Translators: Files in the audio cache that Spotimir did not put there, such as .DS_Store. They were not deleted.
 #: src/app.rs:3078
 #, rust-format
 msgid "{count} unrecognized file was left in place."
@@ -791,12 +791,12 @@ msgstr ""
 #. Translators: {version} is a version number such as 1.4.0.
 #: src/app.rs:3404
 #, rust-format
-msgid "Spotifast {version} is available"
-msgstr "Spotifast {version}が利用可能です"
+msgid "Spotimir {version} is available"
+msgstr "Spotimir {version}が利用可能です"
 
 #: src/app.rs:3415
-msgid "Spotifast is up to date"
-msgstr "Spotifastは最新です"
+msgid "Spotimir is up to date"
+msgstr "Spotimirは最新です"
 
 #. Translators: {error} is an error message.
 #: src/app.rs:3423
@@ -814,28 +814,28 @@ msgstr ""
 
 #: src/app.rs:3498
 msgid ""
-"Spotify's new Soloist build kept crashing on this computer, so Spotifast "
+"Spotify's new Soloist build kept crashing on this computer, so Spotimir "
 "went back to the previous one."
 msgstr ""
 "SpotifyのSoloistの新しいビルドがこのコンピュータでクラッシュし続けたため、"
-"Spotifastは以前のビルドに戻しました。"
+"Spotimirは以前のビルドに戻しました。"
 
 #: src/app.rs:3509
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: no "
+"Soloist will use this key until Spotimir quits, but can't save it: no "
 "Secret portal backend answered. Enable one, such as GNOME Keyring or "
 "KWallet, to keep the key."
 msgstr ""
-"Soloist は Spotifast を終了するまでこのキーを使いますが、保存できません。"
+"Soloist は Spotimir を終了するまでこのキーを使いますが、保存できません。"
 "Secret ポータルのバックエンドが応答しませんでした。キーを保持するには、GNOME "
 "Keyring や KWallet などを有効にしてください。"
 
 #: src/app.rs:3511
 msgid ""
-"Soloist will use this key until Spotifast quits, but can't save it: the "
+"Soloist will use this key until Spotimir quits, but can't save it: the "
 "system credential store is unavailable. Unlock or enable it to keep the key."
 msgstr ""
-"Soloist は Spotifast を終了するまでこのキーを使いますが、保存できません。シス"
+"Soloist は Spotimir を終了するまでこのキーを使いますが、保存できません。シス"
 "テムの資格情報ストアを利用できません。キーを保持するには、ロックを解除するか"
 "有効にしてください。"
 
@@ -1071,8 +1071,8 @@ msgid "This song's album is not on Spotify"
 msgstr "この曲のアルバムはSpotifyにありません"
 
 #: src/app.rs:10684
-msgid "Spotifast cannot open this kind of Spotify link"
-msgstr "Spotifastはこの種類のSpotifyリンクを開けません"
+msgid "Spotimir cannot open this kind of Spotify link"
+msgstr "Spotimirはこの種類のSpotifyリンクを開けません"
 
 #: src/app.rs:10933
 msgid "Nothing is playing. Pick something first"
@@ -1389,28 +1389,28 @@ msgstr "Spotifyへの登録"
 
 #: src/ui/settings.rs:541
 msgid ""
-"You're still on the shared sign-in Spotifast used before, which Spotify can "
-"stop accepting at any time. Register Spotifast to keep listening."
+"You're still on the shared sign-in Spotimir used before, which Spotify can "
+"stop accepting at any time. Register Spotimir to keep listening."
 msgstr ""
-"Spotifastが以前使っていた共有ログインをまだ使用しています。Spotifyはいつ受け"
-"付けなくなるかわかりません。聴き続けるにはSpotifastを登録してください。"
+"Spotimirが以前使っていた共有ログインをまだ使用しています。Spotifyはいつ受け"
+"付けなくなるかわかりません。聴き続けるにはSpotimirを登録してください。"
 
 #: src/ui/settings.rs:546
-msgid "Spotifast connects with the Client ID you registered with Spotify."
-msgstr "Spotifastは、Spotifyに登録したClient IDで接続します。"
+msgid "Spotimir connects with the Client ID you registered with Spotify."
+msgstr "Spotimirは、Spotifyに登録したClient IDで接続します。"
 
 #: src/ui/settings.rs:551 src/ui/dialogs.rs:54 src/ui/login.rs:456
 #: src/ui/mod.rs:439
-msgid "Register Spotifast"
-msgstr "Spotifastを登録"
+msgid "Register Spotimir"
+msgstr "Spotimirを登録"
 
 #: src/ui/settings.rs:554
 msgid "It takes about two minutes in Spotify's developer dashboard."
 msgstr "Spotifyの開発者ダッシュボードで約2分で終わります。"
 
 #: src/ui/settings.rs:559
-msgid "Spotifast registered"
-msgstr "Spotifastは登録済みです"
+msgid "Spotimir registered"
+msgstr "Spotimirは登録済みです"
 
 #: src/ui/settings.rs:563
 msgid ""
@@ -1420,8 +1420,8 @@ msgstr ""
 "ンを使用します。"
 
 #: src/ui/settings.rs:568
-msgid "Spotifast uses your Client ID for Spotify's Web API."
-msgstr "SpotifastはSpotifyのWeb APIにあなたのClient IDを使用します。"
+msgid "Spotimir uses your Client ID for Spotify's Web API."
+msgstr "SpotimirはSpotifyのWeb APIにあなたのClient IDを使用します。"
 
 #: src/ui/settings.rs:574
 msgid "Authorize your Client ID"
@@ -1575,16 +1575,16 @@ msgstr "曲と曲の間に無音を入れずに再生します。"
 
 #: src/ui/settings.rs:802
 msgid ""
-"Spotifast hides to the system tray. Quit from the tray menu or with Ctrl+Q."
+"Spotimir hides to the system tray. Quit from the tray menu or with Ctrl+Q."
 msgstr ""
-"Spotifastはシステムトレイに隠れます。トレイメニューまたはCtrl+Qで終了できま"
+"Spotimirはシステムトレイに隠れます。トレイメニューまたはCtrl+Qで終了できま"
 "す。"
 
 #: src/ui/settings.rs:807
 msgid ""
-"Spotifast hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
+"Spotimir hides to the menu bar. Quit from its menu-bar icon or with Cmd+Q."
 msgstr ""
-"Spotifastはメニューバーに隠れます。メニューバーのアイコンまたはCmd+Qで終了で"
+"Spotimirはメニューバーに隠れます。メニューバーのアイコンまたはCmd+Qで終了で"
 "きます。"
 
 #: src/ui/settings.rs:813
@@ -1622,10 +1622,10 @@ msgstr "ローカルファイル"
 
 #: src/ui/settings.rs:839
 msgid ""
-"When off, Spotifast lives in the menu bar and leaves Cmd+Tab. Open it from "
+"When off, Spotimir lives in the menu bar and leaves Cmd+Tab. Open it from "
 "its menu-bar icon."
 msgstr ""
-"オフにすると、Spotifastはメニューバーだけに置かれ、Cmd+Tabにも表示されませ"
+"オフにすると、Spotimirはメニューバーだけに置かれ、Cmd+Tabにも表示されませ"
 "ん。メニューバーのアイコンから開きます。"
 
 #: src/ui/settings.rs:845
@@ -1795,9 +1795,9 @@ msgstr ""
 
 #: src/ui/settings.rs:1300
 msgid ""
-"Draw Spotifast's own title bar and window buttons instead of the desktop's."
+"Draw Spotimir's own title bar and window buttons instead of the desktop's."
 msgstr ""
-"デスクトップ環境のものではなく、Spotifast独自のタイトルバーとウインドウボタン"
+"デスクトップ環境のものではなく、Spotimir独自のタイトルバーとウインドウボタン"
 "を表示します。"
 
 #: src/ui/settings.rs:1308
@@ -2014,35 +2014,35 @@ msgstr "プリセット"
 #: src/ui/settings.rs:2078
 #, rust-format
 msgid ""
-"None yet in {folder}. Add .milk files here. Spotifast downloads presets when "
+"None yet in {folder}. Add .milk files here. Spotimir downloads presets when "
 "MilkDrop first opens with an empty folder."
 msgstr ""
 "{folder}にはまだありません。ここに.milkファイルを追加してください。フォルダが"
-"空の状態で初めてMilkDropを開くと、Spotifastがプリセットをダウンロードします。"
+"空の状態で初めてMilkDropを開くと、Spotimirがプリセットをダウンロードします。"
 
 #. Translators: {folder} is the path of the MilkDrop presets folder.
 #: src/ui/settings.rs:2084
 #, rust-format
 msgid ""
-"One preset in {folder}. Add .milk files here. Spotifast downloads presets "
+"One preset in {folder}. Add .milk files here. Spotimir downloads presets "
 "when MilkDrop first opens with an empty folder."
 msgstr ""
 "{folder}にプリセットが1個あります。ここに.milkファイルを追加してください。"
-"フォルダが空の状態で初めてMilkDropを開くと、Spotifastがプリセットをダウンロー"
+"フォルダが空の状態で初めてMilkDropを開くと、Spotimirがプリセットをダウンロー"
 "ドします。"
 
 #. Translators: {count} is the number of presets, {folder} the path of the MilkDrop presets folder.
 #: src/ui/settings.rs:2090
 #, rust-format
 msgid ""
-"{count} preset in {folder}. Add .milk files here. Spotifast downloads "
+"{count} preset in {folder}. Add .milk files here. Spotimir downloads "
 "presets when MilkDrop first opens with an empty folder."
 msgid_plural ""
-"{count} presets in {folder}. Add .milk files here. Spotifast downloads "
+"{count} presets in {folder}. Add .milk files here. Spotimir downloads "
 "presets when MilkDrop first opens with an empty folder."
 msgstr[0] ""
 "{folder}にプリセットが{count}個あります。ここに.milkファイルを追加してくださ"
-"い。フォルダが空の状態で初めてMilkDropを開くと、Spotifastがプリセットをダウン"
+"い。フォルダが空の状態で初めてMilkDropを開くと、Spotimirがプリセットをダウン"
 "ロードします。"
 
 #: src/ui/settings.rs:2099
@@ -2213,9 +2213,9 @@ msgstr "1日に1回GitHubを確認します。個人データは送信されま�
 #: src/ui/settings.rs:2462
 msgid ""
 "Downloads new releases in the background and installs them the next time "
-"Spotifast starts."
+"Spotimir starts."
 msgstr ""
-"新しいリリースをバックグラウンドでダウンロードし、次に Spotifast を起動したと"
+"新しいリリースをバックグラウンドでダウンロードし、次に Spotimir を起動したと"
 "きにインストールします。"
 
 #: src/ui/settings.rs:2496 src/ui/show.rs:42
@@ -2271,8 +2271,8 @@ msgid "In the tray"
 msgstr "トレイに格納"
 
 #: src/ui/settings.rs:2637
-msgid "Allow Spotifast in System Settings, General, Login Items."
-msgstr "システム設定の「一般」>「ログイン項目」でSpotifastを許可してください。"
+msgid "Allow Spotimir in System Settings, General, Login Items."
+msgstr "システム設定の「一般」>「ログイン項目」でSpotimirを許可してください。"
 
 #: src/ui/settings.rs:2643
 msgid ""
@@ -2291,15 +2291,15 @@ msgstr ""
 "い。それまではウインドウが開きます。"
 
 #: src/ui/settings.rs:2654
-msgid "Open Spotifast when you log in, with its window or in the menu bar."
+msgid "Open Spotimir when you log in, with its window or in the menu bar."
 msgstr ""
-"ログイン時にSpotifastを開きます。ウインドウを表示するか、メニューバーに格納し"
+"ログイン時にSpotimirを開きます。ウインドウを表示するか、メニューバーに格納し"
 "ます。"
 
 #: src/ui/settings.rs:2659
-msgid "Open Spotifast when you log in, with its window or in the tray."
+msgid "Open Spotimir when you log in, with its window or in the tray."
 msgstr ""
-"ログイン時にSpotifastを開きます。ウインドウを表示するか、トレイに格納します。"
+"ログイン時にSpotimirを開きます。ウインドウを表示するか、トレイに格納します。"
 
 #: src/ui/settings.rs:2765
 msgctxt "language"
@@ -2326,19 +2326,19 @@ msgstr "Spotify Soloistで聴く"
 
 #: src/ui/soloist.rs:320
 msgid ""
-"Spotify's own player, running on this computer. Spotifast sets it up and "
+"Spotify's own player, running on this computer. Spotimir sets it up and "
 "keeps it updated."
 msgstr ""
 "このコンピューターで動作するSpotify純正のプレーヤーです。設定と更新は"
-"Spotifastが行います。"
+"Spotimirが行います。"
 
 #: src/ui/soloist.rs:326
 msgid "Get your personal key from Spotify."
 msgstr "Spotifyから個人用のキーを取得します。"
 
 #: src/ui/soloist.rs:327
-msgid "Spotifast downloads the player."
-msgstr "Spotifastがプレーヤーをダウンロードします。"
+msgid "Spotimir downloads the player."
+msgstr "Spotimirがプレーヤーをダウンロードします。"
 
 #: src/ui/soloist.rs:328
 msgid "Choose it once in the Spotify app."
@@ -2362,10 +2362,10 @@ msgstr "Soloistキーを取得"
 
 #: src/ui/soloist.rs:373
 msgid ""
-"Spotify gives each Premium account its own key. Spotifast keeps it in your "
+"Spotify gives each Premium account its own key. Spotimir keeps it in your "
 "system's credential store."
 msgstr ""
-"SpotifyはPremiumアカウントごとに専用のキーを発行します。Spotifastはそれをシス"
+"SpotifyはPremiumアカウントごとに専用のキーを発行します。Spotimirはそれをシス"
 "テムの資格情報ストアに保存します。"
 
 #: src/ui/soloist.rs:389
@@ -2521,8 +2521,8 @@ msgid "Soloist needs your key"
 msgstr "Soloistにはキーが必要です"
 
 #: src/ui/soloist.rs:780 src/ui/soloist.rs:901
-msgid "Spotifast can't find the key you saved."
-msgstr "Spotifastは保存したキーを見つけられません。"
+msgid "Spotimir can't find the key you saved."
+msgstr "Spotimirは保存したキーを見つけられません。"
 
 #: src/ui/soloist.rs:783 src/ui/soloist.rs:1048
 msgid "Add your key"
@@ -2651,17 +2651,17 @@ msgstr "Soloistキーではないようです。"
 
 #: src/soloist/mod.rs:88
 msgid ""
-"Spotifast couldn't reach your saved key. Unlock the system credential store "
+"Spotimir couldn't reach your saved key. Unlock the system credential store "
 "and try again."
 msgstr ""
-"Spotifastは保存したキーにアクセスできませんでした。システムの資格情報ストアの"
+"Spotimirは保存したキーにアクセスできませんでした。システムの資格情報ストアの"
 "ロックを解除して、もう一度お試しください。"
 
 #: src/soloist/mod.rs:92
 msgid ""
-"Spotifast couldn't download Soloist. Check your connection and try again."
+"Spotimir couldn't download Soloist. Check your connection and try again."
 msgstr ""
-"SpotifastはSoloistをダウンロードできませんでした。接続を確認して、もう一度お"
+"SpotimirはSoloistをダウンロードできませんでした。接続を確認して、もう一度お"
 "試しください。"
 
 #: src/soloist/mod.rs:96
@@ -2836,9 +2836,9 @@ msgstr ""
 
 #: src/theme.rs:252
 msgid ""
-"Custom themes could not be loaded. Run spotifast reload-themes to try again."
+"Custom themes could not be loaded. Run spotimir reload-themes to try again."
 msgstr ""
-"カスタムテーマを読み込めませんでした。spotifast reload-themesを実行してもう一"
+"カスタムテーマを読み込めませんでした。spotimir reload-themesを実行してもう一"
 "度お試しください。"
 
 #: src/ui/artist.rs:35
@@ -3053,18 +3053,18 @@ msgid "Play here"
 msgstr "ここで再生"
 
 #: src/ui/dialogs.rs:48
-msgid "Register Spotifast with Spotify"
-msgstr "SpotifastをSpotifyに登録"
+msgid "Register Spotimir with Spotify"
+msgstr "SpotimirをSpotifyに登録"
 
 #: src/ui/dialogs.rs:50
 msgid ""
-"You're on the shared sign-in Spotifast used before. Spotifast no longer "
-"offers it, and Spotify can stop accepting it at any time. Register Spotifast "
+"You're on the shared sign-in Spotimir used before. Spotimir no longer "
+"offers it, and Spotify can stop accepting it at any time. Register Spotimir "
 "so nothing stops your music. It takes about two minutes."
 msgstr ""
-"Spotifastが以前使っていた共有ログインを使用しています。Spotifastはこのログイ"
+"Spotimirが以前使っていた共有ログインを使用しています。Spotimirはこのログイ"
 "ンの提供を終了しており、Spotifyもいつ受け付けなくなるかわかりません。音楽が止"
-"まらないよう、Spotifastを登録してください。約2分で終わります。"
+"まらないよう、Spotimirを登録してください。約2分で終わります。"
 
 #: src/ui/dialogs.rs:68
 msgid "Delete playlist?"
@@ -3110,10 +3110,10 @@ msgstr "このアカウントではここで音楽を再生できません"
 #: src/ui/dialogs.rs:212
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
-"cannot play music through Spotifast."
+"cannot play music through Spotimir."
 msgstr ""
 "再生にはSpotify Premiumが必要です。Freeアカウントでは閲覧と検索はできますが、"
-"Spotifastで音楽を再生することはできません。"
+"Spotimirで音楽を再生することはできません。"
 
 #: src/ui/dialogs.rs:221
 msgid "OK"
@@ -3479,8 +3479,8 @@ msgstr ""
 
 #: src/ui/login.rs:156
 #, rust-format
-msgid "Spotifast {version} • not affiliated with Spotify"
-msgstr "Spotifast {version} • Spotifyとは関係ありません"
+msgid "Spotimir {version} • not affiliated with Spotify"
+msgstr "Spotimir {version} • Spotifyとは関係ありません"
 
 #: src/ui/login.rs:170
 msgid ""
@@ -3509,11 +3509,11 @@ msgstr ""
 
 #: src/ui/login.rs:182
 msgid ""
-"Spotify no longer accepts the shared sign-in Spotifast used before. Register "
-"Spotifast to keep listening."
+"Spotify no longer accepts the shared sign-in Spotimir used before. Register "
+"Spotimir to keep listening."
 msgstr ""
-"Spotifyは、Spotifastが以前使っていた共有ログインを受け付けなくなりました。聴"
-"き続けるにはSpotifastを登録してください。"
+"Spotifyは、Spotimirが以前使っていた共有ログインを受け付けなくなりました。聴"
+"き続けるにはSpotimirを登録してください。"
 
 #: src/ui/login.rs:219
 msgid "A native Spotify client."
@@ -3542,15 +3542,15 @@ msgstr "Spotifyでログイン"
 
 #: src/ui/login.rs:321
 msgid ""
-"Sign in through your browser. Spotifast never sees your password. Local "
+"Sign in through your browser. Spotimir never sees your password. Local "
 "playback needs Spotify Premium."
 msgstr ""
-"ブラウザでログインします。Spotifastがパスワードを見ることはありません。ローカ"
+"ブラウザでログインします。Spotimirがパスワードを見ることはありません。ローカ"
 "ル再生にはSpotify Premiumが必要です。"
 
 #: src/ui/login.rs:330
-msgid "How to register Spotifast"
-msgstr "Spotifastの登録方法"
+msgid "How to register Spotimir"
+msgstr "Spotimirの登録方法"
 
 #: src/ui/login.rs:354
 msgid "Proxy Settings"
@@ -3566,10 +3566,10 @@ msgstr ""
 
 #: src/ui/login.rs:464
 msgid ""
-"Spotify asks you to register Spotifast once, on an account with Premium. It "
+"Spotify asks you to register Spotimir once, on an account with Premium. It "
 "takes about two minutes and gives you a Client ID."
 msgstr ""
-"SpotifyではSpotifastの登録が1回必要です。Premiumのアカウントで行ってくださ"
+"SpotifyではSpotimirの登録が1回必要です。Premiumのアカウントで行ってくださ"
 "い。約2分で終わり、Client IDが発行されます。"
 
 #: src/ui/login.rs:474
@@ -3601,11 +3601,11 @@ msgstr "共有ログインではSpotifyの応答が遅くなっています。"
 
 #: src/ui/mod.rs:434
 msgid ""
-"Spotifast no longer offers the shared sign-in, and Spotify can stop "
-"accepting it at any time. Register Spotifast and you won't have to wait."
+"Spotimir no longer offers the shared sign-in, and Spotify can stop "
+"accepting it at any time. Register Spotimir and you won't have to wait."
 msgstr ""
-"Spotifastは共有ログインの提供を終了しており、Spotifyもいつ受け付けなくなるか"
-"わかりません。Spotifastを登録すれば、待つ必要はありません。"
+"Spotimirは共有ログインの提供を終了しており、Spotifyもいつ受け付けなくなるか"
+"わかりません。Spotimirを登録すれば、待つ必要はありません。"
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
@@ -3615,11 +3615,11 @@ msgstr "なぜ？"
 
 #: src/ui/mod.rs:468
 msgid ""
-"Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
+"Spotify refused the key that unlocks the audio. Spotimir can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
 "another Spotify device."
 msgstr ""
-"Spotifyが音声のロックを解除するキーを拒否しました。Spotifastでは直せません"
+"Spotifyが音声のロックを解除するキーを拒否しました。Spotimirでは直せません"
 "が、しばらくすると自然に直ることがあります。スマートフォンや他のSpotifyデバイ"
 "スでは再生できます。"
 
@@ -3860,8 +3860,8 @@ msgstr "何を再生しますか？"
 
 #: src/ui/topbar.rs:559
 msgid ""
-"Spotifast is offline. Reconnecting automatically when connection returns."
-msgstr "Spotifastはオフラインです。接続が回復すると自動的に再接続します。"
+"Spotimir is offline. Reconnecting automatically when connection returns."
+msgstr "Spotimirはオフラインです。接続が回復すると自動的に再接続します。"
 
 #: src/ui/topbar.rs:587
 msgid "MilkDrop visualiser (Ctrl+Shift+K)"
@@ -3894,8 +3894,8 @@ msgid "Version {version} is available."
 msgstr "バージョン{version}が利用可能です。"
 
 #: src/ui/update.rs:21
-msgid "Update Spotifast"
-msgstr "Spotifastをアップデート"
+msgid "Update Spotimir"
+msgstr "Spotimirをアップデート"
 
 #: src/ui/update.rs:53
 msgid "Close update"
@@ -3910,14 +3910,14 @@ msgid "Ready to install"
 msgstr "インストールの準備完了"
 
 #: src/ui/update.rs:118
-msgid "Music playing on this computer will stop when Spotifast restarts."
+msgid "Music playing on this computer will stop when Spotimir restarts."
 msgstr ""
-"Spotifastを再起動すると、このコンピューターで再生中の音楽は停止します。"
+"Spotimirを再起動すると、このコンピューターで再生中の音楽は停止します。"
 
 #: src/ui/update.rs:131
-msgid "If you don't restart now, it installs the next time Spotifast starts."
+msgid "If you don't restart now, it installs the next time Spotimir starts."
 msgstr ""
-"今再起動しない場合は、次に Spotifast を起動したときにインストールされます。"
+"今再起動しない場合は、次に Spotimir を起動したときにインストールされます。"
 
 #: src/ui/update.rs:139
 msgid "Restart to update"
@@ -3965,20 +3965,20 @@ msgstr ""
 #: src/ui/update.rs:291
 msgid ""
 "Installed from the Fedora COPR, which no longer gets new versions. Move to "
-"Spotifast's package repository with this command:"
+"Spotimir's package repository with this command:"
 msgstr ""
 "Fedora COPR からインストールされていますが、COPR には新しいバージョンが届かな"
-"くなりました。次のコマンドで Spotifast のパッケージリポジトリに移行してくださ"
+"くなりました。次のコマンドで Spotimir のパッケージリポジトリに移行してくださ"
 "い："
 
 #. Translators: a command to copy follows.
 #: src/ui/update.rs:298
 msgid ""
-"Installed from a downloaded package. Add Spotifast's package repository, "
+"Installed from a downloaded package. Add Spotimir's package repository, "
 "which updates it with the rest of your system, with this command:"
 msgstr ""
 "ダウンロードしたパッケージからインストールされています。次のコマンドで "
-"Spotifast のパッケージリポジトリを追加すると、システムのほかの部分と一緒に"
+"Spotimir のパッケージリポジトリを追加すると、システムのほかの部分と一緒に"
 "アップデートされます："
 
 #. Translators: a command to copy follows.
@@ -4289,8 +4289,8 @@ msgstr ""
 "を使ってください。"
 
 #: src/window.rs:31
-msgid "Spotifast cannot open its window"
-msgstr "Spotifast のウィンドウを開けません"
+msgid "Spotimir cannot open its window"
+msgstr "Spotimir のウィンドウを開けません"
 
 #: src/window.rs:34
 msgid "Open page"
@@ -4298,24 +4298,24 @@ msgstr "ページを開く"
 
 #: src/window.rs:51
 msgid ""
-"On Windows on ARM, the OpenGL that Spotifast draws with comes from "
+"On Windows on ARM, the OpenGL that Spotimir draws with comes from "
 "Microsoft's OpenCL, OpenGL & Vulkan Compatibility Pack. Open its Microsoft "
 "Store page to install or repair it?"
 msgstr ""
-"Windows on ARM では、Spotifast の描画に使う OpenGL は Microsoft の OpenCL, "
+"Windows on ARM では、Spotimir の描画に使う OpenGL は Microsoft の OpenCL, "
 "OpenGL & Vulkan Compatibility Pack から提供されます。インストールまたは修復す"
 "るために Microsoft Store のページを開きますか？"
 
 #. Translators: Keep {url} exactly as written. It becomes the address
-#. of the Spotifast download page.
+#. of the Spotimir download page.
 #: src/window.rs:58
 #, rust-format
 msgid ""
-"Spotifast needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
+"Spotimir needs a graphics driver with OpenGL 2.0 or newer, and this PC or "
 "virtual machine does not provide one. Install the graphics driver, or turn "
 "on GPU acceleration for the virtual machine. Open {url} to read more?"
 msgstr ""
-"Spotifast には OpenGL 2.0 以降に対応したグラフィックドライバーが必要ですが、"
+"Spotimir には OpenGL 2.0 以降に対応したグラフィックドライバーが必要ですが、"
 "この PC または仮想マシンにはありません。グラフィックドライバーをインストール"
 "するか、仮想マシンの GPU アクセラレーションを有効にしてください。詳しくは "
 "{url} を開きますか？"

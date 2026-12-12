@@ -1,0 +1,21 @@
+cask "spotimir" do
+  version "@VERSION@"
+  sha256 "@MACOS_SHA256@"
+
+  url "https://github.com/crmne/spotifast/releases/download/v#{version}/spotimir-v#{version}-macos-universal.dmg"
+  name "Spotimir"
+  desc "Native Spotify client"
+  homepage "https://spotifast.rocks"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  app "Spotimir.app"
+
+  zap trash: [
+    "~/Library/Application Support/app.spotimir.spotimir",
+    "~/Library/Caches/app.spotimir.spotimir",
+  ]
+end

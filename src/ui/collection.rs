@@ -777,7 +777,7 @@ pub fn table(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             &gettext(locale, "You're offline"),
             &gettext(
                 locale,
-                "Spotifast will reconnect automatically when your connection returns.",
+                "Spotimir will reconnect automatically when your connection returns.",
             ),
         );
         return;
@@ -1088,9 +1088,9 @@ fn sort_arrow(painter: &egui::Painter, center: egui::Pos2, ascending: bool, colo
 }
 
 /// The column order and widths the person dragged the song tables to,
-/// shared by every song table while Spotifast runs.
+/// shared by every song table while Spotimir runs.
 fn song_table_state_id() -> egui::Id {
-    egui::Id::unique("spotifast-song-table")
+    egui::Id::unique("spotimir-song-table")
 }
 
 /// What every row of a song table reads, the same for every row.
@@ -1388,7 +1388,7 @@ impl fastframe_ui::TableDelegate for SongRows<'_, '_> {
         true
     }
 
-    /// Spotifast's chip rides the pointer (`widgets::drag_ghost`).
+    /// Spotimir's chip rides the pointer (`widgets::drag_ghost`).
     fn row_drag_ghost(&mut self, _ui: &mut egui::Ui, _rows: &fastframe_ui::TableRows) -> bool {
         true
     }
@@ -1810,7 +1810,7 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             // The page scrolls, hero and all: the table is as tall as its
             // rows and builds those the page shows.
             .max_height(f32::INFINITY)
-            // The rows' clicks and keys are Spotifast's (`row_response`),
+            // The rows' clicks and keys are Spotimir's (`row_response`),
             // and App keeps what they pick (`app_selection` and
             // `is_selected`).
             .app_selection(true)
@@ -1824,7 +1824,7 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
         } else if let Some((row, align)) = scroll_to {
             song_table = song_table.scroll_to_row(row, align);
         }
-        // Spotifast's chip rides the pointer (`widgets::drag_ghost`); the
+        // Spotimir's chip rides the pointer (`widgets::drag_ghost`); the
         // table draws no ghost frame around the nothing its rows paint.
         let shown = ui.drag_style(NoDropHighlight, |ui| song_table.show(ui, &mut song_rows));
         let SongRows {
@@ -1850,7 +1850,7 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
             }
         });
         if shown.sort_changed {
-            // Spotifast's own cycle decides the sort of the column clicked:
+            // Spotimir's own cycle decides the sort of the column clicked:
             // plays start with the most played, and the # returns to the
             // list's own order (`next_sort`).
             let clicked = shown
@@ -2851,7 +2851,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     &gettext(app.locale, "You're offline"),
                     &gettext(
                         app.locale,
-                        "Spotifast will reconnect automatically when your connection returns.",
+                        "Spotimir will reconnect automatically when your connection returns.",
                     ),
                 );
                 return;
@@ -2987,7 +2987,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     &gettext(app.locale, "You're offline"),
                     &gettext(
                         app.locale,
-                        "Spotifast will reconnect automatically when your connection returns.",
+                        "Spotimir will reconnect automatically when your connection returns.",
                     ),
                 );
             } else {
@@ -3013,7 +3013,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     &gettext(app.locale, "You're offline"),
                     &gettext(
                         app.locale,
-                        "Spotifast will reconnect automatically when your connection returns.",
+                        "Spotimir will reconnect automatically when your connection returns.",
                     ),
                 );
             } else {
@@ -3084,7 +3084,7 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     &gettext(app.locale, "You're offline"),
                     &gettext(
                         app.locale,
-                        "Spotifast will reconnect automatically when your connection returns.",
+                        "Spotimir will reconnect automatically when your connection returns.",
                     ),
                 );
                 return;
@@ -3201,7 +3201,7 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     &gettext(app.locale, "You're offline"),
                     &gettext(
                         app.locale,
-                        "Spotifast will reconnect automatically when your connection returns.",
+                        "Spotimir will reconnect automatically when your connection returns.",
                     ),
                 );
             } else {
@@ -3227,7 +3227,7 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     &gettext(app.locale, "You're offline"),
                     &gettext(
                         app.locale,
-                        "Spotifast will reconnect automatically when your connection returns.",
+                        "Spotimir will reconnect automatically when your connection returns.",
                     ),
                 );
             } else {
@@ -3486,7 +3486,7 @@ pub fn liked(app: &mut App, ui: &mut egui::Ui) {
             &gettext(app.locale, "You're offline"),
             &gettext(
                 app.locale,
-                "Spotifast will reconnect automatically when your connection returns.",
+                "Spotimir will reconnect automatically when your connection returns.",
             ),
         );
         return;
@@ -4970,7 +4970,7 @@ mod tests {
 
     fn test_app() -> App {
         let root = std::env::temp_dir().join(format!(
-            "spotifast-table-cache-{}-{}",
+            "spotimir-table-cache-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

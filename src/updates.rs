@@ -10,7 +10,7 @@
 //! AppImage someone else owns) still hears about each release, once its
 //! signed `checksums.txt` verifies ([`Updater::verify`]). The update window
 //! then says how it was installed and shows the command that updates it,
-//! with a Copy button ([`Notice`]); Spotifast never runs it.
+//! with a Copy button ([`Notice`]); Spotimir never runs it.
 
 //!
 //! A copy that can replace itself updates on its own, by fastframe-update's
@@ -32,6 +32,21 @@ use std::sync::Mutex;
 /// The version this build is.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The GitHub repository that publishes Spotimir's releases, as `owner/name`.
+///
+/// `None`: Spotimir has no releases yet, so it neither checks for nor installs
+/// any. The upstream feed must never be used here: its releases are Spotifast,
+/// which would replace this app. Before setting this, replace
+/// `assets/update-public-key.hex` with Spotimir's own signing key and point
+/// `DOWNLOADS` at the same repository.
+const REPOSITORY: Option<&str> = None;
+
+/// Whether this build has releases to update from. Unit tests keep the update
+/// machinery on, so it stays covered while it is unused.
+pub const fn enabled() -> bool {
+    REPOSITORY.is_some() || cfg!(test)
+}
+
 /// Where the release files are.
 const DOWNLOADS: &str = "https://github.com/crmne/spotifast/releases/download";
 
@@ -40,8 +55,8 @@ static UPDATER: UpdaterCache = Mutex::new(None);
 
 pub const CONFIG: UpdateConfig = UpdateConfig {
     macos: MacConfig {
-        bundle_ids: &["rocks.spotifast.Spotifast"],
-        executable_names: &["Spotifast"],
+        bundle_ids: &["app.spotimir.Spotimir"],
+        executable_names: &["Spotimir"],
         legacy_bundle_names: &[],
     },
     // Releases publish an Ed25519 signature for checksums.txt. Require it
@@ -52,14 +67,17 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     // next one.
     appimage: true,
     ..UpdateConfig::new(
-        "crmne/spotifast",
-        "Spotifast",
-        "spotifast",
+        match REPOSITORY {
+            Some(repository) => repository,
+            None => "crmne/spotifast",
+        },
+        "Spotimir",
+        "spotimir",
         env!("CARGO_PKG_VERSION"),
     )
 };
 
-/// An updater on Spotifast's HTTP client, through the configured proxy.
+/// An updater on Spotimir's HTTP client, through the configured proxy.
 pub fn updater(proxy: &crate::settings::ProxyConfig) -> anyhow::Result<Updater> {
     cached_updater(&UPDATER, proxy, || {
         let builder = crate::http::blocking_builder(proxy).map_err(anyhow::Error::msg)?;
@@ -105,9 +123,12 @@ pub fn offer(release: &str, automatic: bool, newest_run: Option<&str>) -> Offer 
 
 /// At a start, before anything opens: hands the update an earlier run
 /// downloaded to the helper when it installs on its own. `true` when the
-/// helper took it and this process must quit now; it relaunches Spotifast
+/// helper took it and this process must quit now; it relaunches Spotimir
 /// with `arguments` once the new version is in place.
 pub fn install_kept(automatic: bool, newest_run: Option<&str>, arguments: Vec<String>) -> bool {
+    if !enabled() {
+        return false;
+    }
     let updater = Updater::new(CONFIG, NoNetwork);
     let prepared = match updater.kept() {
         Ok(Some(prepared)) => prepared,
@@ -167,14 +188,14 @@ impl Notice {
 }
 
 /// The command that adds Plenty's signed package repository (pkgs.plenty.is)
-/// and installs Spotifast from it, upgrading a copy installed another way.
+/// and installs Spotimir from it, upgrading a copy installed another way.
 pub const INSTALLER: &str = "curl -fsSL https://spotifast.rocks/install | sh";
 
 /// How a copy that can't replace itself gets a release.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Route {
     /// A package manager with a repository: pacman and the AUR, apt, dnf
-    /// and zypper with Spotifast's package repository, Homebrew, Nix, Snap,
+    /// and zypper with Spotimir's package repository, Homebrew, Nix, Snap,
     /// cargo. `command` is `None` where there is no one command (NixOS,
     /// Home Manager).
     Managed {
@@ -183,9 +204,9 @@ pub enum Route {
     },
     /// A DEB or RPM package with no repository to upgrade from: one
     /// downloaded from a release, or one from the retired Fedora COPR.
-    /// [`INSTALLER`] adds Spotifast's package repository, which upgrades it.
+    /// [`INSTALLER`] adds Spotimir's package repository, which upgrades it.
     Repository { from: Origin },
-    /// The release's Flatpak bundle: no Flatpak remote publishes Spotifast
+    /// The release's Flatpak bundle: no Flatpak remote publishes Spotimir
     /// yet, so `flatpak update` would find nothing.
     FlatpakBundle { download: String, command: String },
 }
@@ -272,7 +293,7 @@ impl From<ManagedUpdate> for Managed {
 
 /// How a copy `managed` reports gets `version` on processor `arch`.
 /// `vendor` reads the installed RPM's vendor, `repository` says whether a
-/// package manager has Spotifast's package repository, and `saved` names
+/// package manager has Spotimir's package repository, and `saved` names
 /// where the browser saves a download.
 fn route(
     managed: Option<Managed>,
@@ -297,7 +318,7 @@ fn route(
             from: Origin::Download,
         }),
         Manager::Flatpak if release_file && arch == "x86_64" => {
-            let name = format!("spotifast-v{version}-x86_64.flatpak");
+            let name = format!("spotimir-v{version}-x86_64.flatpak");
             Some(Route::FlatpakBundle {
                 command: format!("flatpak install --user {}", saved(&name)),
                 download: format!("{DOWNLOADS}/v{version}/{name}"),
@@ -325,7 +346,7 @@ fn route(
     }
 }
 
-/// Whether `manager` reads Spotifast's package repository, pkgs.plenty.is:
+/// Whether `manager` reads Spotimir's package repository, pkgs.plenty.is:
 /// the installer adds it as `/etc/apt/sources.list.d/plenty.sources`,
 /// `/etc/yum.repos.d/plenty.repo` or `/etc/zypp/repos.d/plenty.repo`, and
 /// a person adding it by hand may name it anything.
@@ -488,7 +509,7 @@ mod tests {
         assert!(!install_kept(true, Some(VERSION), Vec::new()));
     }
 
-    /// Spotifast's releases stay on major version 0, so every release
+    /// Spotimir's releases stay on major version 0, so every release
     /// installs on its own until the person turns it off or goes back.
     #[test]
     fn a_newer_release_installs_on_its_own_unless_the_person_went_back() {
@@ -547,11 +568,11 @@ mod tests {
     #[test]
     fn a_package_manager_with_a_repository_gets_its_own_command() {
         for (manager, command) in [
-            (Manager::Aur, "yay -Syu spotifast-bin"),
-            (Manager::Pacman, "sudo pacman -Syu spotifast"),
-            (Manager::HomebrewCask, "brew upgrade --cask spotifast"),
-            (Manager::Nix, "nix profile upgrade spotifast"),
-            (Manager::Cargo, "cargo install spotifast"),
+            (Manager::Aur, "yay -Syu spotimir-bin"),
+            (Manager::Pacman, "sudo pacman -Syu spotimir"),
+            (Manager::HomebrewCask, "brew upgrade --cask spotimir"),
+            (Manager::Nix, "nix profile upgrade spotimir"),
+            (Manager::Cargo, "cargo install spotimir"),
         ] {
             let route = route(
                 managed(manager, command),
@@ -592,12 +613,12 @@ mod tests {
         for (manager, command) in [
             (
                 Manager::Apt,
-                "sudo apt update && sudo apt install --only-upgrade spotifast",
+                "sudo apt update && sudo apt install --only-upgrade spotimir",
             ),
-            (Manager::Dnf, "sudo dnf upgrade --refresh spotifast"),
+            (Manager::Dnf, "sudo dnf upgrade --refresh spotimir"),
             (
                 Manager::Zypper,
-                "sudo zypper refresh && sudo zypper update spotifast",
+                "sudo zypper refresh && sudo zypper update spotimir",
             ),
         ] {
             // Even for a prerelease, which the repository never carries:
@@ -626,7 +647,7 @@ mod tests {
     fn a_downloaded_package_moves_to_the_package_repository() {
         let apt = managed(
             Manager::Apt,
-            "sudo apt update && sudo apt install --only-upgrade spotifast",
+            "sudo apt update && sudo apt install --only-upgrade spotimir",
         );
         let deb = route(apt, "0.18.0", "aarch64", no_vendor, no_repository, saved);
         assert_eq!(deb, downloaded());
@@ -650,7 +671,7 @@ mod tests {
             }
         }
         // Another vendor's package (Fedora's own, say) is plain dnf.
-        let dnf = "sudo dnf upgrade --refresh spotifast";
+        let dnf = "sudo dnf upgrade --refresh spotimir";
         assert_eq!(
             route(
                 managed(Manager::Dnf, dnf),
@@ -673,7 +694,7 @@ mod tests {
         // COPR gets no new versions, even with the repository added beside it.
         for repository in [no_repository, plenty] {
             let route = route(
-                managed(Manager::Dnf, "sudo dnf upgrade --refresh spotifast"),
+                managed(Manager::Dnf, "sudo dnf upgrade --refresh spotimir"),
                 "0.18.0",
                 "x86_64",
                 copr,
@@ -688,7 +709,7 @@ mod tests {
     #[test]
     fn the_release_flatpak_is_downloaded_then_installed() {
         let flatpak = route(
-            managed(Manager::Flatpak, "flatpak update rocks.spotifast.Spotifast"),
+            managed(Manager::Flatpak, "flatpak update app.spotimir.Spotimir"),
             "0.18.0",
             "x86_64",
             no_vendor,
@@ -699,17 +720,17 @@ mod tests {
         assert_eq!(
             flatpak.download(),
             Some(
-                "https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-x86_64.flatpak"
+                "https://github.com/crmne/spotifast/releases/download/v0.18.0/spotimir-v0.18.0-x86_64.flatpak"
             )
         );
         assert_eq!(
             flatpak.command(),
-            Some("flatpak install --user ~/Downloads/spotifast-v0.18.0-x86_64.flatpak")
+            Some("flatpak install --user ~/Downloads/spotimir-v0.18.0-x86_64.flatpak")
         );
         // The release has no ARM Flatpak.
         assert_eq!(
             route(
-                managed(Manager::Flatpak, "flatpak update rocks.spotifast.Spotifast"),
+                managed(Manager::Flatpak, "flatpak update app.spotimir.Spotimir"),
                 "0.18.0",
                 "aarch64",
                 no_vendor,
@@ -743,7 +764,7 @@ mod tests {
         ] {
             assert!(!plain_version(bad), "{bad}");
             let deb = route(
-                managed(Manager::Apt, "sudo apt install --only-upgrade spotifast"),
+                managed(Manager::Apt, "sudo apt install --only-upgrade spotimir"),
                 bad,
                 "x86_64",
                 no_vendor,
@@ -756,7 +777,7 @@ mod tests {
 
     #[test]
     fn the_repository_is_found_in_a_sources_file_or_folder() {
-        let dir = std::env::temp_dir().join(format!("spotifast-sources-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("spotimir-sources-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let folder = dir.join("sources.list.d");
         std::fs::create_dir_all(&folder).unwrap();

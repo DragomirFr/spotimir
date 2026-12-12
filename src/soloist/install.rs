@@ -83,7 +83,7 @@ pub const PROVEN_CRASH_LIMIT: u32 = 3;
 /// any build it could still be serving.
 const BAD_LIMIT: usize = 8;
 
-/// What Spotifast has learned about builds on this computer, in `trial.json`.
+/// What Spotimir has learned about builds on this computer, in `trial.json`.
 /// A build is on trial until it plays or keeps running for `TRIAL`; one that
 /// crashes early `CRASH_LIMIT` times in a row is bad, and never used again.
 /// A proven build that later crashes early `PROVEN_CRASH_LIMIT` times in a

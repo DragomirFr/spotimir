@@ -36,7 +36,7 @@ pub fn dock_play_pause_label(playing: bool) -> &'static str {
 }
 
 /// Menu-bar picks waiting for the app's next pass. The app reads them with
-/// or without a window: an item chosen while Spotifast runs in the tray ends
+/// or without a window: an item chosen while Spotimir runs in the tray ends
 /// the shell's sleep, and its pass applies the pick.
 static COMMANDS: std::sync::Mutex<Vec<MenuCommand>> = std::sync::Mutex::new(Vec::new());
 
@@ -96,7 +96,7 @@ mod mac_impl {
 
     thread_local! {
         /// The object the menu items call. Only the main thread touches it.
-        static HANDLER: OnceCell<Retained<SpotifastMenuHandler>> = const { OnceCell::new() };
+        static HANDLER: OnceCell<Retained<SpotimirMenuHandler>> = const { OnceCell::new() };
     }
 
     pub fn set_waker(wake: impl Fn() + Send + Sync + 'static) {
@@ -144,10 +144,10 @@ mod mac_impl {
     define_class!(
         #[unsafe(super(NSObject))]
         #[thread_kind = MainThreadOnly]
-        #[name = "SpotifastMenuHandler"]
-        pub struct SpotifastMenuHandler;
+        #[name = "SpotimirMenuHandler"]
+        pub struct SpotimirMenuHandler;
 
-        impl SpotifastMenuHandler {
+        impl SpotimirMenuHandler {
             #[unsafe(method(openSettings:))]
             fn open_settings(&self, _sender: &NSObject) {
                 push_command(MenuCommand::Settings);
@@ -427,8 +427,8 @@ mod mac_impl {
             return;
         }
 
-        let handler: Retained<SpotifastMenuHandler> =
-            unsafe { objc2::msg_send![mtm.alloc::<SpotifastMenuHandler>(), init] };
+        let handler: Retained<SpotimirMenuHandler> =
+            unsafe { objc2::msg_send![mtm.alloc::<SpotimirMenuHandler>(), init] };
         let target: &NSObject = &handler;
 
         // 1. Update and Settings items in app menu (first menu)
@@ -709,7 +709,7 @@ mod mac_impl {
         ));
         help_menu.addItem(&create_item(
             mtm,
-            ns_string!("Spotifast on GitHub"),
+            ns_string!("Spotimir on GitHub"),
             Some(sel!(openRepo:)),
             ns_string!(""),
             None,

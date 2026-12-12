@@ -52,7 +52,7 @@ pub fn apply(data: &Path, prefs: &Prefs) {
         if updated == text {
             continue;
         }
-        let staged = path.with_extension("spotifast");
+        let staged = path.with_extension("spotimir");
         if let Err(error) =
             std::fs::write(&staged, updated).and_then(|()| std::fs::rename(&staged, &path))
         {
