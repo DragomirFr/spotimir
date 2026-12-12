@@ -15,7 +15,8 @@ Spotify name and logo are trademarks of Spotify AB.
 
 ## What differs from Spotifast
 
-- Its own name and logo, and a violet accent colour.
+- Its own name and logo, with an interface restyled to match it.
+- Colour emoji Windows lacks, such as country flags, from a bundled font.
 - Its own settings, cache, saved sign-in and installer identity, so both apps
   can be installed side by side.
 - No updater. Spotifast's releases would replace this app, so checking for

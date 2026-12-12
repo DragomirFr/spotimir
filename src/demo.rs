@@ -115,10 +115,10 @@ const PLAYLISTS: &[&str] = &[
     "Running 2026",
     "Release Radar",
     "Berlin nights",
-    "Dinner party",
-    "Deep work",
-    "Road trip",
-    "Kitchen jams",
+    "Dinner party 🍝🇮🇹",
+    "Deep work 🎧",
+    "Road trip 🚗🇷🇴",
+    "Kitchen jams 👩🏽‍🍳🔥",
 ];
 
 const TOP_MIXES: &[(&str, &str)] = &[

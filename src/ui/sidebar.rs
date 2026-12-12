@@ -986,6 +986,24 @@ fn playlist_entry(
     }
 }
 
+/// The logo and the app's name, over the navigation.
+fn brand(ui: &mut egui::Ui, palette: &Palette) {
+    const LOGO: f32 = 30.0;
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::hover());
+    if ui.is_rect_visible(rect) {
+        let center = pos2(rect.left() + 7.0 + LOGO / 2.0, rect.center().y);
+        theme::logo(ui, center, LOGO);
+        ui.painter().text(
+            pos2(rect.left() + 46.0, rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            "Spotimir",
+            theme::bold(18.0),
+            palette.text,
+        );
+    }
+    ui.add_space(6.0);
+}
+
 fn nav_row(
     ui: &mut egui::Ui,
     palette: &Palette,
@@ -995,14 +1013,21 @@ fn nav_row(
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
     if ui.is_rect_visible(rect) {
-        let color = if active || response.hovered() {
-            palette.text
-        } else {
-            palette.secondary
-        };
+        let lit = active || response.hovered();
+        let color = if lit { palette.text } else { palette.secondary };
+        // The page that is open sits on a surface of its own, its icon lit.
+        if lit {
+            let fill = if active {
+                palette.surface_hover
+            } else {
+                palette.surface
+            };
+            ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
+        }
         let icon_rect =
-            Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), Vec2::splat(22.0));
-        icon.image(color, 22.0).paint_at(ui, icon_rect);
+            Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), Vec2::splat(20.0));
+        let icon_color = if active { palette.accent } else { color };
+        icon.image(icon_color, 20.0).paint_at(ui, icon_rect);
         ui.painter().text(
             pos2(rect.left() + 46.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
@@ -1024,7 +1049,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let palette = app.palette;
     let page = app.page().clone();
     let locale = app.locale;
-    ui.add_space(4.0);
+    brand(ui, &palette);
     if nav_row(
         ui,
         &palette,

@@ -498,7 +498,7 @@ fn success_page() -> String {
         "Signed in to Spotimir",
         "You're signed in",
         "You can close this tab and go back to Spotimir.",
-        "#9d7bff",
+        "#1ed760",
     )
 }
 

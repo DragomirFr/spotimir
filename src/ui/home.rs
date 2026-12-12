@@ -41,8 +41,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     ui.add_space(6.0);
     let greeting = crate::util::greeting(app.locale);
-    theme::text(ui, greeting.as_ref(), theme::bold(30.0), palette.text);
-    ui.add_space(12.0);
+    theme::text(ui, greeting.as_ref(), theme::bold(34.0), palette.text);
+    ui.add_space(14.0);
     quick_access(app, ui);
     ui.add_space(16.0);
 
@@ -73,7 +73,9 @@ struct Tile {
 }
 
 /// The height of a quick-access tile, and so the side of its cover.
-const TILE_HEIGHT: f32 = 60.0;
+const TILE_HEIGHT: f32 = 64.0;
+/// How round a quick-access tile is.
+const TILE_RADIUS: u8 = 10;
 /// How many quick-access tiles Home shows, as Spotify does.
 const TILES: usize = 8;
 
@@ -197,6 +199,8 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
     let gap = 10.0;
     let tile_width = (available - gap * (columns as f32 - 1.0)) / columns as f32;
     let rows = tiles.len().div_ceil(columns);
+    let spacing = ui.spacing().item_spacing.y;
+    ui.spacing_mut().item_spacing.y = gap;
     for row in 0..rows {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = gap;
@@ -222,17 +226,18 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                     } else {
                         palette.surface
                     };
-                    ui.painter().rect_filled(rect, CornerRadius::same(6), fill);
+                    ui.painter()
+                        .rect_filled(rect, CornerRadius::same(TILE_RADIUS), fill);
                     let cover = Rect::from_min_size(rect.min, Vec2::splat(TILE_HEIGHT));
                     if *liked {
-                        super::sidebar::liked_cover(ui, cover, 6.0);
+                        super::sidebar::liked_cover(ui, cover, f32::from(TILE_RADIUS));
                     } else {
                         widgets::paint_cover(
                             ui,
                             &palette,
                             image.as_deref(),
                             cover,
-                            6.0,
+                            f32::from(TILE_RADIUS),
                             Icon::Music,
                             Some(app.backend.art()),
                         );
@@ -321,6 +326,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
             }
         });
     }
+    ui.spacing_mut().item_spacing.y = spacing;
 }
 
 /// Renders session Home cards or approximate fallback cards in the same shelf.

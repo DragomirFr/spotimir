@@ -42,21 +42,21 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0f, 0x11, 0x14),
-            panel: Color32::from_rgb(0x15, 0x18, 0x1c),
-            surface: Color32::from_rgb(0x1d, 0x21, 0x27),
-            surface_hover: Color32::from_rgb(0x26, 0x2b, 0x33),
-            surface_active: Color32::from_rgb(0x2f, 0x35, 0x3f),
-            outline: Color32::from_rgb(0x2a, 0x30, 0x38),
-            text: Color32::from_rgb(0xf2, 0xf4, 0xf6),
-            secondary: Color32::from_rgb(0xa9, 0xb1, 0xbc),
-            dim: Color32::from_rgb(0x6e, 0x77, 0x84),
-            accent: Color32::from_rgb(0x9d, 0x7b, 0xff),
-            accent_hover: Color32::from_rgb(0xb3, 0x99, 0xff),
-            on_accent: Color32::from_rgb(0x0e, 0x0a, 0x1a),
+            window: Color32::from_rgb(0x0e, 0x0f, 0x12),
+            panel: Color32::from_rgb(0x13, 0x14, 0x17),
+            surface: Color32::from_rgb(0x1a, 0x1c, 0x20),
+            surface_hover: Color32::from_rgb(0x25, 0x27, 0x2d),
+            surface_active: Color32::from_rgb(0x30, 0x33, 0x3a),
+            outline: Color32::from_rgb(0x26, 0x28, 0x2e),
+            text: Color32::from_rgb(0xf6, 0xf7, 0xf8),
+            secondary: Color32::from_rgb(0xab, 0xaf, 0xb7),
+            dim: Color32::from_rgb(0x74, 0x78, 0x82),
+            accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
+            accent_hover: Color32::from_rgb(0x3b, 0xe4, 0x77),
+            on_accent: Color32::from_rgb(0x08, 0x13, 0x0c),
             danger: Color32::from_rgb(0xf5, 0x71, 0x7f),
             warning: Color32::from_rgb(0xf2, 0xb8, 0x5c),
-            overlay: Color32::from_rgb(0x22, 0x27, 0x2e),
+            overlay: Color32::from_rgb(0x20, 0x22, 0x27),
             shadow: Color32::from_black_alpha(140),
             tint: Color32::TRANSPARENT,
         }
@@ -74,8 +74,8 @@ impl Palette {
             text: Color32::from_rgb(0x14, 0x17, 0x1a),
             secondary: Color32::from_rgb(0x53, 0x5b, 0x66),
             dim: Color32::from_rgb(0x8b, 0x93, 0x9e),
-            accent: Color32::from_rgb(0x6d, 0x3f, 0xe0),
-            accent_hover: Color32::from_rgb(0x5a, 0x2f, 0xc4),
+            accent: Color32::from_rgb(0x12, 0x8a, 0x41),
+            accent_hover: Color32::from_rgb(0x0f, 0x75, 0x37),
             on_accent: Color32::WHITE,
             danger: Color32::from_rgb(0xd6, 0x3b, 0x4c),
             warning: Color32::from_rgb(0xb8, 0x7a, 0x14),
@@ -254,7 +254,7 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
     }
 }
 
-pub const RADIUS: u8 = 8;
+pub const RADIUS: u8 = 12;
 pub const RADIUS_SMALL: u8 = 4;
 pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
@@ -1180,8 +1180,11 @@ pub fn link(
     response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+/// The size of the heading over a shelf, a list or a group of settings.
+pub const SECTION_TITLE: f32 = 20.0;
+
 pub fn section_title(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
-    text(ui, label, bold(17.0), palette.text)
+    text(ui, label, bold(SECTION_TITLE), palette.text)
 }
 
 pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
