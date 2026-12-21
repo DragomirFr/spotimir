@@ -6,11 +6,13 @@ use crate::api::models::pick_image;
 use crate::app::App;
 use crate::i18n::{gettext, ngettext, pgettext};
 use crate::model::{Action, Dialog};
-use crate::settings::{LanguageChoice, ProxyMode, ThemeChoice};
+use crate::settings::{AccentChoice, LanguageChoice, ProxyMode, ThemeChoice};
 use crate::theme::{self, Icon, Palette};
 use crate::winamp::SkinKind;
 
 use super::widgets;
+
+mod extras;
 
 const PLAYBACK_DIRTY_ID: &str = "playback-settings-dirty";
 pub(crate) const PERSONAL_APP_FOCUS_ID: &str = "focus-personal-app-setup";
@@ -167,6 +169,92 @@ pub(super) fn filtered_note(
 }
 
 /// `filtered_row` for a control that needs `control_width` points.
+/// Room for the accent swatches: the logo's green, the presets, Windows'
+/// colour and the custom picker.
+const ACCENT_PICKER_WIDTH: f32 = 10.0 * ACCENT_SWATCH + 9.0 * 6.0;
+const ACCENT_SWATCH: f32 = 22.0;
+
+/// A row of colour swatches; the newly chosen accent, if any.
+fn accent_picker(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    locale: crate::i18n::Locale,
+    current: AccentChoice,
+) -> Option<AccentChoice> {
+    let mut chosen = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        let swatch = |ui: &mut egui::Ui, choice: AccentChoice, rgb: [u8; 3], name: &str| {
+            let (rect, response) =
+                ui.allocate_exact_size(Vec2::splat(ACCENT_SWATCH), egui::Sense::click());
+            let colour = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+            let selected = current == choice;
+            let radius = ACCENT_SWATCH / 2.0 - if selected { 4.0 } else { 1.0 };
+            ui.painter().circle_filled(rect.center(), radius, colour);
+            if selected || response.hovered() {
+                ui.painter().circle_stroke(
+                    rect.center(),
+                    ACCENT_SWATCH / 2.0 - 1.0,
+                    Stroke::new(
+                        2.0,
+                        if selected {
+                            palette.text
+                        } else {
+                            palette.secondary
+                        },
+                    ),
+                );
+            }
+            response.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::RadioButton, true, selected, name)
+            });
+            (response.on_hover_text(name).clicked() && !selected).then_some(choice)
+        };
+        let mut swatches = vec![(
+            AccentChoice::Logo,
+            [0x1e, 0xd7, 0x60],
+            gettext(locale, "Green, like the logo").into_owned(),
+        )];
+        for (name, rgb) in crate::accent::PRESETS {
+            swatches.push((
+                AccentChoice::Custom(*rgb),
+                *rgb,
+                gettext(locale, name).into_owned(),
+            ));
+        }
+        if let Some(rgb) = crate::accent::windows_accent() {
+            swatches.push((
+                AccentChoice::Windows,
+                rgb,
+                gettext(locale, "Windows accent colour").into_owned(),
+            ));
+        }
+        let custom_button = |ui: &mut egui::Ui| {
+            let mut custom = match current {
+                AccentChoice::Custom(rgb) => rgb,
+                _ => [0xff, 0xff, 0xff],
+            };
+            let response = egui::color_picker::color_edit_button_srgb(ui, &mut custom)
+                .on_hover_text(gettext(locale, "Pick any colour"));
+            response.changed().then_some(AccentChoice::Custom(custom))
+        };
+        // The row lays out right to left; read left to right all the same,
+        // green first and the free choice last.
+        let rtl = ui.layout().main_dir() == egui::Direction::RightToLeft;
+        if rtl {
+            swatches.reverse();
+            chosen = chosen.or(custom_button(ui));
+        }
+        for (choice, rgb, name) in swatches {
+            chosen = chosen.or(swatch(ui, choice, rgb, &name));
+        }
+        if !rtl {
+            chosen = chosen.or(custom_button(ui));
+        }
+    });
+    chosen
+}
+
 fn filtered_row_sized(
     ui: &mut egui::Ui,
     palette: &Palette,
@@ -1321,6 +1409,17 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         ),
         pair_row(fastframe_theme::Base::Light),
         pair_row(fastframe_theme::Base::Dark),
+        RowText::new(
+            gettext(locale, "Accent colour"),
+            gettext(
+                locale,
+                "The colour of buttons, sliders and what is playing. Green matches the logo.",
+            ),
+        ),
+        RowText::new(
+            gettext(locale, "Pure black"),
+            gettext(locale, "A black background in dark mode, for OLED screens."),
+        ),
     ];
     for index in [8, 9, 10] {
         appearance_rows[index].available &= visualizers;
@@ -1434,6 +1533,34 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     pair_picker(app, ui, base, &row.title);
                 });
             }
+            filtered_row_sized(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[13],
+                ACCENT_PICKER_WIDTH,
+                |ui| {
+                    if let Some(choice) = accent_picker(ui, &palette, locale, app.settings.accent) {
+                        app.settings.accent = choice;
+                        changed = true;
+                    }
+                },
+            );
+            filtered_row(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[14],
+                |ui| {
+                    let label = appearance_rows[14].title.clone();
+                    if widgets::switch(ui, &palette, &label, &mut app.settings.pure_black).changed()
+                    {
+                        changed = true;
+                    }
+                },
+            );
             filtered_row(
                 ui,
                 &palette,
@@ -2493,6 +2620,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         });
     }
 
+    if extras::show(app, ui, &needle, &mut changed) {
+        any_visible = true;
+    }
     let about = gettext(locale, "About");
     let built_with = gettext(
         locale,

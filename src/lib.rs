@@ -1,6 +1,8 @@
 //! Spotimir's internals, exposed so diagnostics and tests can reach them.
 
+pub mod accent;
 pub mod account_cache;
+pub mod alarm;
 pub mod api;
 pub mod app;
 #[cfg(target_os = "linux")]
@@ -14,14 +16,17 @@ pub mod credentials;
 #[cfg(any(test, feature = "demo"))]
 pub mod demo;
 pub mod device_history;
+pub mod discord;
 pub mod emoji;
 pub mod eq;
 pub mod history;
+pub mod hotkeys;
 pub mod http;
 #[cfg(target_os = "linux")]
 pub mod hyprland;
 pub mod i18n;
 pub mod images;
+pub mod lastfm;
 pub mod liked;
 pub mod limiter;
 pub mod link;
@@ -50,12 +55,14 @@ pub mod prerelease;
 pub mod resample;
 pub mod session_reads;
 pub mod settings;
+pub mod share_card;
 pub mod single_instance;
 pub mod sink;
 pub mod skin;
 pub mod skin_previews;
 pub mod soloist;
 pub mod sonos;
+pub mod stats;
 mod storage;
 pub mod system_fonts;
 pub mod terminate;

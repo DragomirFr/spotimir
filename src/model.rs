@@ -1091,6 +1091,28 @@ pub struct DragEntry {
     pub image: Option<String>,
 }
 
+/// What a playlist tool does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PlaylistTool {
+    /// A new playlist with the same songs.
+    Copy,
+    /// A new playlist with the songs in order of title, artist or album.
+    SortedCopy(SortBy),
+    /// Every second and later copy of a song taken out (playlists you own).
+    RemoveDuplicates,
+    /// The songs added to another of your playlists.
+    CopyInto { id: String, name: String },
+}
+
+/// How a sorted copy is ordered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SortBy {
+    Title,
+    Artist,
+    Album,
+    NewestAdded,
+}
+
 #[derive(Clone, Debug)]
 pub enum Dialog {
     /// A page's header cover, enlarged. Clicking anywhere or Esc closes it.
@@ -1128,6 +1150,8 @@ pub enum Dialog {
         duplicate_uris: Vec<String>,
     },
     Shortcuts,
+    /// Your stats: what you played, summed up.
+    Stats,
     /// The signed-in account is not Premium, so nothing will play.
     PremiumNeeded,
     /// Introduce personal Spotify apps to eligible listeners once.
@@ -1165,6 +1189,18 @@ pub enum Action {
     OpenLink(String),
     Back,
     Forward,
+    /// One of Spotimir's playlist tools, on an open playlist's songs.
+    PlaylistTool {
+        playlist_id: String,
+        tool: PlaylistTool,
+    },
+    /// Draw a picture of a song to share, save it and open it.
+    SaveShareCard {
+        title: String,
+        artists: String,
+        album: String,
+        art: Option<String>,
+    },
     PlayContext {
         uri: String,
         offset_uri: Option<String>,

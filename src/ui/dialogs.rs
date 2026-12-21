@@ -27,6 +27,15 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .close_button(false)
         .centered()
         .entrance(fastframe_ui::DialogEntrance::Fade);
+    if matches!(dialog, Dialog::Stats) {
+        builder = builder.width(520.0 + 48.0).footer(|ui| {
+            buttons(ui, |ui| {
+                if theme::pill_button(ui, &palette, &gettext(locale, "Done"), true).clicked() {
+                    done.set(true);
+                }
+            });
+        });
+    }
     if matches!(dialog, Dialog::Shortcuts) {
         // The shortcuts list is longer than a short window is tall. Done
         // sits in the dialog's footer, which stays in view while the list
@@ -40,7 +49,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         });
     }
     let response = builder.show(ctx, &mut open, |ui| {
-            ui.set_width(420.0);
+            ui.set_width(if matches!(dialog, Dialog::Stats) { 520.0 } else { 420.0 });
             match dialog {
                 // Drawn by cover_art above.
                 Dialog::CoverArt { .. } => {}
@@ -197,6 +206,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         },
                     );
                 }
+                Dialog::Stats => super::stats::body(app, ui),
                 Dialog::PremiumNeeded => {
                     theme::text(
                         ui,

@@ -1336,6 +1336,29 @@ fn item_menu_at(
     ) {
         app.actions.push(Action::CopyLink(uri.clone()));
     }
+    if let PlayableItem::Track(track) = item
+        && menu_item(
+            ui,
+            &palette,
+            Some(Icon::Sparkles),
+            &gettext(locale, "Save share picture"),
+        )
+    {
+        app.actions.push(Action::SaveShareCard {
+            title: track.name.clone(),
+            artists: track.artist_names(),
+            album: track
+                .album
+                .as_ref()
+                .map(|album| album.name.clone())
+                .unwrap_or_default(),
+            art: track
+                .album
+                .as_ref()
+                .and_then(|album| crate::api::models::pick_image(&album.images, 640))
+                .map(str::to_owned),
+        });
+    }
     if let PlayableItem::Track(track) = item {
         let artists = track.artist_names();
         let has_title = !track.name.is_empty();
@@ -1378,6 +1401,93 @@ fn item_menu_at(
         &gettext(locale, "Open in Spotify"),
     ) {
         app.actions.push(Action::OpenInSpotify(uri));
+    }
+}
+
+/// Spotimir's playlist tools, in a submenu of a playlist's menu.
+fn playlist_tools(ui: &mut MenuUi<'_>, app: &mut App, id: &str, owned: bool) {
+    use crate::model::{PlaylistTool, SortBy};
+    let palette = app.palette;
+    let locale = app.locale;
+    let mine: Vec<(String, String)> = app
+        .library
+        .playlists
+        .get()
+        .map(|list| {
+            list.iter()
+                .filter(|playlist| playlist.id != id && app.can_edit_playlist(playlist))
+                .map(|playlist| (playlist.id.clone(), playlist.name.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut chosen = None;
+    menu_submenu(
+        ui,
+        &palette,
+        Some(Icon::Sparkles),
+        &gettext(locale, "Playlist tools"),
+        |ui| {
+            if menu_item(
+                ui,
+                &palette,
+                Some(Icon::Copy),
+                &gettext(locale, "Make a copy"),
+            ) {
+                chosen = Some(PlaylistTool::Copy);
+            }
+            menu_submenu(
+                ui,
+                &palette,
+                Some(Icon::LayoutList),
+                &gettext(locale, "Make a sorted copy"),
+                |ui| {
+                    for (by, label) in [
+                        (SortBy::Title, gettext(locale, "By title")),
+                        (SortBy::Artist, gettext(locale, "By artist")),
+                        (SortBy::Album, gettext(locale, "By album")),
+                        (SortBy::NewestAdded, gettext(locale, "Newest added first")),
+                    ] {
+                        if menu_item(ui, &palette, None, &label) {
+                            chosen = Some(PlaylistTool::SortedCopy(by));
+                        }
+                    }
+                },
+            );
+            if !mine.is_empty() {
+                menu_submenu(
+                    ui,
+                    &palette,
+                    Some(Icon::ListPlus),
+                    &gettext(locale, "Add all songs to"),
+                    |ui| {
+                        for (other, name) in &mine {
+                            if menu_item(ui, &palette, None, name) {
+                                chosen = Some(PlaylistTool::CopyInto {
+                                    id: other.clone(),
+                                    name: name.clone(),
+                                });
+                            }
+                        }
+                    },
+                );
+            }
+            if owned
+                && menu_item(
+                    ui,
+                    &palette,
+                    Some(Icon::Trash),
+                    &gettext(locale, "Remove duplicates"),
+                )
+            {
+                chosen = Some(PlaylistTool::RemoveDuplicates);
+            }
+        },
+    );
+    if let Some(tool) = chosen {
+        app.actions.push(Action::PlaylistTool {
+            playlist_id: id.to_owned(),
+            tool,
+        });
     }
 }
 
@@ -1461,6 +1571,11 @@ pub fn context_menu_items(
                     owned: true,
                 }));
         }
+    }
+    if kind == "playlist"
+        && let Some(id) = util::uri_id(uri)
+    {
+        playlist_tools(ui, app, id, owned_playlist.is_some());
     }
     menu_separator(ui, &palette);
     let radio = match kind {

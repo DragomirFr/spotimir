@@ -764,6 +764,18 @@ pub struct App {
     lyrics_fullscreen_restoring: Option<bool>,
     lyrics_restore_maximized: bool,
     pub lyrics_backdrop: crate::images::LyricsBackdrop,
+    /// The blurred cover behind every page, when that is on.
+    pub cover_backdrop: crate::images::LyricsBackdrop,
+    /// Your stats, read from their file when the dialog opens.
+    pub stats: crate::stats::Loader,
+    /// The stretch of time Your stats covers.
+    pub stats_period: crate::stats::Period,
+    /// Connecting Last.fm, from settings.
+    pub lastfm_connecting: std::sync::Arc<std::sync::Mutex<crate::lastfm::Connecting>>,
+    /// The song Last.fm was last told is playing.
+    lastfm_now_playing: Option<String>,
+    /// The song the Discord status shows.
+    discord_shown: Option<String>,
     pub softened_covers: crate::images::SoftenedCovers,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,
@@ -1525,6 +1537,12 @@ impl App {
             lyrics_fullscreen_restoring: None,
             lyrics_restore_maximized: false,
             lyrics_backdrop: Default::default(),
+            cover_backdrop: Default::default(),
+            stats: Default::default(),
+            stats_period: Default::default(),
+            lastfm_connecting: Default::default(),
+            lastfm_now_playing: None,
+            discord_shown: None,
             softened_covers: Default::default(),
             lyrics_uri: None,
             lyrics_retries: 0,
@@ -5973,6 +5991,8 @@ impl App {
                 Palette::light()
             }
         });
+        let palette =
+            crate::accent::styled(palette, self.settings.accent, self.settings.pure_black);
         if self.applied_dark != Some(dark) || self.palette != palette {
             // The first colours need no reveal, and the mini player's window
             // is drawn by its skin.
@@ -13889,6 +13909,9 @@ impl App {
                 {
                     cover.uploading = Some(*request);
                 }
+                if matches!(dialog, Dialog::Stats) {
+                    self.stats = Default::default();
+                }
                 self.dialog = Some(dialog);
             }
             Action::CloseDialog => {
@@ -13999,6 +14022,13 @@ impl App {
                 hidden,
             } => self.set_hidden_in_playlist(playlist_uri, track_uri, hidden),
             Action::RefreshQueue => self.refresh_queue(true),
+            Action::PlaylistTool { playlist_id, tool } => self.playlist_tool(&playlist_id, tool),
+            Action::SaveShareCard {
+                title,
+                artists,
+                album,
+                art,
+            } => self.save_share_card(ctx, title, artists, album, art),
             Action::CopyLink(uri) => {
                 if let Some(url) = util::open_spotify_url(&uri) {
                     ctx.copy_text(url);
@@ -14388,6 +14418,8 @@ impl App {
             }
             Action::SettingsChanged => {
                 self.settings_dirty = true;
+                crate::hotkeys::set_enabled(self.settings.global_shortcuts);
+                crate::alarm::set(&self.settings.alarm);
                 ctx.set_theme(self.theme_preference());
             }
             Action::SetStartWithComputer(start) => {
@@ -15274,6 +15306,7 @@ impl App {
             self.scrolling.stop();
         }
         self.handle_control_commands();
+        self.update_extras();
         self.quit_when_asked(crate::terminate::requested());
         self.handle_events();
         self.open_pending_link();
@@ -15667,6 +15700,7 @@ impl App {
             .record(crate::history::played_track(&now), jiff::Timestamp::now());
         self.plays.save(&self.files, &self.dirs.history_file());
         self.rebuild_recents();
+        self.play_counted(&now);
     }
 
     /// Puts Spotimir in the Dock or takes it out, as Settings asks, on a
@@ -16660,6 +16694,7 @@ fn cover_error(locale: Locale, error: &crate::api::client::ApiError) -> String {
     }
 }
 
+mod extras;
 mod radio;
 
 /// A list read before the playback session is up may come from a personal

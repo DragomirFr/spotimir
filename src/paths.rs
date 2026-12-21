@@ -161,6 +161,12 @@ impl AppDirs {
         self.state.join("history.json")
     }
 
+    /// Every song counted as played here, for Your stats. See
+    /// [`crate::stats`].
+    pub fn stats_file(&self) -> PathBuf {
+        self.state.join("listening.jsonl")
+    }
+
     pub fn shared_web_token_file(&self) -> PathBuf {
         self.state.join("shared_web_api_token.json")
     }

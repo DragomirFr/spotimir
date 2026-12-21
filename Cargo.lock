@@ -6337,6 +6337,7 @@ dependencies = [
 name = "spotimir"
 version = "0.18.0"
 dependencies = [
+ "ab_glyph",
  "aes 0.8.4",
  "anyhow",
  "apple-native-keyring-store",

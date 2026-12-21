@@ -182,6 +182,21 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
                 {
                     app.actions.push(Action::SetLyricsFullscreen(true));
                 }
+                if let Loadable::Loaded(Some(lyrics)) = &app.lyrics
+                    && !lyrics.lines.is_empty()
+                    && theme::icon_button(
+                        ui,
+                        Icon::Globe,
+                        18.0,
+                        palette.secondary,
+                        palette.text,
+                        &gettext(app.locale, "Translate in your browser"),
+                    )
+                    .clicked()
+                {
+                    app.actions
+                        .push(Action::OpenUrl(translate_url(lyrics, app.locale.tag())));
+                }
                 let loaded = matches!(&app.lyrics, Loadable::Loaded(Some(_)));
                 if loaded
                     && !app.lyrics_following
@@ -668,6 +683,48 @@ fn fullscreen_content_width(viewport_width: f32) -> f32 {
     (viewport_width * 0.72).clamp(400.0, 960.0).min(available)
 }
 
+/// Google Translate with the lyrics in it, into `language` (a tag such as
+/// `en` or `pt-BR`). Long lyrics are cut to what a link can carry.
+fn translate_url(lyrics: &crate::lyrics::Lyrics, language: &str) -> String {
+    let mut text = String::new();
+    for line in &lyrics.lines {
+        if text.len() + line.text.len() > 4000 {
+            break;
+        }
+        text.push_str(&line.text);
+        text.push('\n');
+    }
+    let target = language.split(['-', '_']).next().unwrap_or("en");
+    let target = if target.is_empty() { "en" } else { target };
+    format!(
+        "https://translate.google.com/?sl=auto&tl={target}&op=translate&text={}",
+        urlencoding::encode(text.trim_end())
+    )
+}
+
+/// The playing song's blurred cover behind a page, faint enough that the
+/// page reads over it.
+pub(super) fn page_backdrop(app: &mut App, ui: &egui::Ui, rect: Rect) {
+    let strength = if app.palette.dark { 0.34 } else { 0.22 };
+    let art = app
+        .now_playing()
+        .and_then(|now| preferred_backdrop_art(now.art_small, now.art_url));
+    let Some((texture, size)) = app
+        .cover_backdrop
+        .texture(ui.ctx(), app.backend.art(), art.as_deref())
+        .map(|texture| (texture.id(), texture.resolution_vec2()))
+    else {
+        return;
+    };
+    let uv = cover_uv(rect.size(), size);
+    ui.painter().with_clip_rect(rect).image(
+        texture,
+        rect,
+        uv,
+        Color32::from_white_alpha((255.0 * strength) as u8),
+    );
+}
+
 fn preferred_backdrop_art(small: Option<String>, large: Option<String>) -> Option<String> {
     small.or(large)
 }
@@ -714,6 +771,8 @@ fn milkdrop_backdrop(app: &mut App, ui: &mut egui::Ui, rect: Rect) -> bool {
     ui.painter()
         .with_clip_rect(rect)
         .image(texture, rect, UV, tint);
+    // Spotimir's mark in the corner of the visualiser.
+    theme::logo_faded(ui, rect.right_bottom() - egui::vec2(34.0, 34.0), 36.0, 110);
     if app.now_playing().is_some_and(|now| now.playing) {
         theme::visualiser_frame(&ctx, Some(app.milkdrop_pane_fps()));
     }

@@ -108,6 +108,37 @@ fn demo_added_at(index: usize, now: Timestamp) -> String {
     (now - age).to_string()
 }
 
+/// A month of plays for Your stats.
+fn demo_listens() -> Vec<crate::stats::Listen> {
+    let now = jiff::Timestamp::now().as_second();
+    let songs = [
+        ("Rosewood", "Bonobo", "Fragments", 9),
+        ("Otomo", "Khruangbin", "Mordechai", 7),
+        ("Says", "Nils Frahm", "Spaces", 6),
+        ("Tides", "Little Simz", "Sometimes I Might Be Introvert", 5),
+        ("Elysian", "Floating Points", "Cascade", 4),
+        ("Closer", "Jon Hopkins", "Music for Psychedelic Therapy", 3),
+        ("Wildfires", "Sault", "Untitled (Rise)", 2),
+    ];
+    let mut listens = Vec::new();
+    for (index, (title, artist, album, plays)) in songs.iter().enumerate() {
+        for play in 0..*plays {
+            listens.push(crate::stats::Listen {
+                at: now - (play as i64 * 26 + index as i64 * 5) * 3600,
+                uri: format!("spotify:track:demo{index}"),
+                title: (*title).into(),
+                artists: vec![(*artist).into()],
+                album: (*album).into(),
+                ms: 240_000 + index as u32 * 13_000,
+                art: image(200 + index as u32)
+                    .first()
+                    .map(|image| image.url.clone()),
+            });
+        }
+    }
+    listens
+}
+
 const PLAYLISTS: &[&str] = &[
     "Discover Weekly",
     "Late night focus",
@@ -1691,6 +1722,18 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 }));
             }
             "shortcuts" => app.dialog = Some(Dialog::Shortcuts),
+            // Spotimir's own: Your stats with a month of plays, and the
+            // settings it adds.
+            "stats" => {
+                app.stats = crate::stats::Loader::preloaded(demo_listens());
+                app.dialog = Some(Dialog::Stats);
+            }
+            "settings-extras" => {
+                app.winamp.demo_settings_filter = Some("Spotimir extras".into());
+            }
+            "settings-accent" => {
+                app.winamp.demo_settings_filter = Some("Accent colour".into());
+            }
             "premium" => app.dialog = Some(Dialog::PremiumNeeded),
             "edit" => {
                 app.dialog = Some(Dialog::EditPlaylist {
@@ -12196,7 +12239,7 @@ mod tests {
         // right under Liked Songs, between what were the first two
         // unpinned playlists.
         let mut dropped = false;
-        for step in 0..40 {
+        for step in 0..70 {
             let pos = egui::pos2(120.0, 100.0 + step as f32 * 10.0);
             egui::DragAndDrop::set_payload(
                 &ctx,

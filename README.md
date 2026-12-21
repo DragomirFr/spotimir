@@ -17,6 +17,22 @@ Spotify name and logo are trademarks of Spotify AB.
 
 - Its own name and logo, with an interface restyled to match it.
 - Colour emoji Windows lacks, such as country flags, from a bundled font.
+- **Settings > Appearance:** an accent colour of your choice (or Windows'
+  own) and a pure black background for OLED screens.
+- **Settings > Spotimir extras:** the playing song's blurred cover behind
+  every page, shortcuts that work in other apps (Ctrl+Alt+Space play or
+  pause, Ctrl+Alt+arrows for next, previous and volume, Ctrl+Alt+L like),
+  an alarm that starts a playlist, and Discord status and Last.fm
+  scrobbling once their keys are set in `src/discord.rs` and
+  `src/lastfm.rs`.
+- **Your stats** in the sidebar: top songs, artists and albums and minutes
+  listened for the last week, month, year or all time, counted on this
+  computer.
+- **Playlist tools** in a playlist's menu: make a copy, a sorted copy, copy
+  every song into another playlist, or remove duplicates.
+- **Save share picture** in a song's menu: its cover, title and the logo,
+  saved to Pictures\Spotimir.
+- A **Translate** button in the lyrics panel, which opens Google Translate.
 - Its own settings, cache, saved sign-in and installer identity, so both apps
   can be installed side by side.
 - No updater. Spotifast's releases would replace this app, so checking for

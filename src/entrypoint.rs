@@ -521,6 +521,11 @@ pub(crate) fn run() -> eframe::Result<()> {
     if let Some(guard) = &instance {
         spotimir::mac_links::install(guard.commands(), waker.clone());
     }
+    // Spotimir's own: shortcuts that work in other apps, and the alarm.
+    if let Some(guard) = &instance {
+        spotimir::hotkeys::install(guard.commands(), waker.clone(), settings.global_shortcuts);
+        spotimir::alarm::install(guard.commands(), waker.clone(), &settings.alarm);
+    }
 
     // A capture run is a throwaway process next to the real one: no tray
     // icon of its own, and no second MPRIS service to fight over media keys.

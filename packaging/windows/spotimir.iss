@@ -1,9 +1,5 @@
-﻿; No longer shipped: releases after 0.14.2 ship only the Windows Installer
-; package (spotimir.wxs), which takes over a copy this script installed.
-; test-msi.py still builds it to make such a copy to take over.
-;
-; The Windows installer, built with Inno Setup 6.3 or later from a release
-; binary (the release workflow did this on every tag up to 0.14.2):
+﻿; Spotimir's Windows installer, built with Inno Setup 6.3 or later from a
+; release binary:
 ;
 ;   iscc /DVersion=0.9.1 /DArch=x86_64 /DBinary=...\spotimir.exe ^
 ;        /DOutputDir=dist packaging\windows\spotimir.iss
@@ -43,9 +39,9 @@ AppVersion={#Version}
 AppVerName={#AppName} {#Version}
 AppPublisher=Spotimir
 AppCopyright=© 2026 Carmine Paolino
-AppPublisherURL=https://spotifast.rocks
-AppSupportURL=https://github.com/crmne/spotifast/issues
-AppUpdatesURL=https://spotifast.rocks/download/
+AppPublisherURL=https://github.com/DragomirFr/spotimir
+AppSupportURL=https://github.com/DragomirFr/spotimir/issues
+AppUpdatesURL=https://github.com/DragomirFr/spotimir
 DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes

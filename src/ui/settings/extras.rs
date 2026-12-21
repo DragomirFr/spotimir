@@ -1,0 +1,213 @@
+//! Spotimir's own settings: what it adds to Spotifast.
+
+use super::*;
+
+/// The section, if the search matches it; whether it was shown.
+pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut bool) -> bool {
+    let palette = app.palette;
+    let locale = app.locale;
+    let title = gettext(locale, "Spotimir extras");
+    let shortcuts = crate::hotkeys::SHORTCUTS
+        .iter()
+        .map(|(keys, what)| format!("{keys} {}", gettext(locale, what).to_lowercase()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let rows = [
+        RowText::new(
+            gettext(locale, "Cover background"),
+            gettext(
+                locale,
+                "Show the playing song's blurred cover behind every page.",
+            ),
+        ),
+        RowText::new(
+            gettext(locale, "Shortcuts in other apps"),
+            format!("{shortcuts}."),
+        )
+        .when(cfg!(windows)),
+        RowText::new(
+            gettext(locale, "Discord status"),
+            gettext(
+                locale,
+                "Show the song you're playing on your Discord profile while Discord is open.",
+            ),
+        )
+        .when(crate::discord::APPLICATION_ID.is_some()),
+        RowText::new(
+            "Last.fm".to_owned(),
+            match &app.settings.lastfm {
+                Some(session) => gettext(
+                    locale,
+                    "Scrobbling to {user}. Songs count after 30 seconds.",
+                )
+                .replace("{user}", &session.user),
+                None => gettext(
+                    locale,
+                    "Add every song you play here to your Last.fm profile.",
+                )
+                .into_owned(),
+            },
+        )
+        .when(crate::lastfm::available()),
+        RowText::new(
+            gettext(locale, "Alarm"),
+            gettext(
+                locale,
+                "Start a playlist at this time every day. Spotimir must be running, in the tray is enough, and the computer awake.",
+            ),
+        ),
+    ];
+    if !section_matches(needle, &title, &rows) {
+        return false;
+    }
+    section(ui, &palette, &title, |ui| {
+        filtered_row(ui, &palette, needle, &title, &rows[0], |ui| {
+            let label = rows[0].title.clone();
+            if widgets::switch(ui, &palette, &label, &mut app.settings.cover_background).changed() {
+                *changed = true;
+            }
+        });
+        if cfg!(windows) {
+            filtered_row(ui, &palette, needle, &title, &rows[1], |ui| {
+                let label = rows[1].title.clone();
+                if widgets::switch(ui, &palette, &label, &mut app.settings.global_shortcuts)
+                    .changed()
+                {
+                    *changed = true;
+                }
+            });
+        }
+        if crate::discord::APPLICATION_ID.is_some() {
+            filtered_row(ui, &palette, needle, &title, &rows[2], |ui| {
+                let label = rows[2].title.clone();
+                if widgets::switch(ui, &palette, &label, &mut app.settings.discord_status).changed()
+                {
+                    *changed = true;
+                }
+            });
+        }
+        if crate::lastfm::available() {
+            filtered_row(ui, &palette, needle, &title, &rows[3], |ui| {
+                lastfm_controls(app, ui, changed);
+            });
+        }
+        filtered_row_sized(ui, &palette, needle, &title, &rows[4], 330.0, |ui| {
+            if alarm_controls(app, ui) {
+                *changed = true;
+            }
+        });
+    });
+    true
+}
+
+/// Connect or disconnect Last.fm.
+fn lastfm_controls(app: &mut App, ui: &mut egui::Ui, changed: &mut bool) {
+    let palette = app.palette;
+    let locale = app.locale;
+    if app.settings.lastfm.is_some() {
+        if theme::soft_button(ui, &palette, None, &gettext(locale, "Disconnect"), false).clicked() {
+            app.settings.lastfm = None;
+            *changed = true;
+        }
+        return;
+    }
+    let state = app
+        .lastfm_connecting
+        .lock()
+        .map(|state| state.clone())
+        .unwrap_or_default();
+    ui.horizontal(|ui| {
+        match &state {
+            crate::lastfm::Connecting::Waiting => {
+                theme::text(
+                    ui,
+                    gettext(locale, "Approve Spotimir in your browser…"),
+                    theme::regular(13.0),
+                    palette.secondary,
+                );
+            }
+            crate::lastfm::Connecting::Failed(error) => {
+                theme::text(ui, error.as_str(), theme::regular(12.5), palette.danger);
+            }
+            _ => {}
+        }
+        if !matches!(state, crate::lastfm::Connecting::Waiting)
+            && theme::soft_button(ui, &palette, None, &gettext(locale, "Connect"), false).clicked()
+        {
+            app.connect_lastfm(ui.ctx());
+        }
+    });
+}
+
+/// The alarm's switch, time and playlist; whether any changed.
+fn alarm_controls(app: &mut App, ui: &mut egui::Ui) -> bool {
+    let palette = app.palette;
+    let locale = app.locale;
+    let mut changed = false;
+    let playlists: Vec<(String, String)> = app
+        .library
+        .playlists
+        .get()
+        .map(|list| {
+            list.iter()
+                .map(|p| (p.uri.clone(), p.name.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let alarm = &mut app.settings.alarm;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        let label = gettext(locale, "Alarm");
+        changed |= widgets::switch(ui, &palette, &label, &mut alarm.on).changed();
+        // The row lays out right to left, so the minute goes in first to
+        // read as hour : minute.
+        fn time(
+            ui: &mut egui::Ui,
+            locale: crate::i18n::Locale,
+            value: &mut u8,
+            most: u8,
+            name: &'static str,
+        ) -> bool {
+            ui.add(
+                egui::DragValue::new(value)
+                    .range(0..=most)
+                    .custom_formatter(|value: f64, _| format!("{value:02.0}")),
+            )
+            .on_hover_text(gettext(locale, name))
+            .changed()
+        }
+        let rtl = ui.layout().main_dir() == egui::Direction::RightToLeft;
+        let (first, first_most, first_name, second, second_most, second_name) = if rtl {
+            (&mut alarm.minute, 59, "Minute", &mut alarm.hour, 23, "Hour")
+        } else {
+            (&mut alarm.hour, 23, "Hour", &mut alarm.minute, 59, "Minute")
+        };
+        changed |= time(ui, locale, first, first_most, first_name);
+        ui.label(":");
+        changed |= time(ui, locale, second, second_most, second_name);
+        let none = gettext(locale, "Choose a playlist");
+        let selected = alarm
+            .name
+            .clone()
+            .unwrap_or_else(|| none.clone().into_owned());
+        egui::ComboBox::from_id_salt("alarm-playlist")
+            .selected_text(selected)
+            .width(150.0)
+            .show_ui(ui, |ui| {
+                if playlists.is_empty() {
+                    ui.label(gettext(locale, "Your playlists are still loading."));
+                }
+                for (uri, name) in &playlists {
+                    let chosen = alarm.uri.as_deref() == Some(uri.as_str());
+                    if ui.selectable_label(chosen, name).clicked() && !chosen {
+                        alarm.uri = Some(uri.clone());
+                        alarm.name = Some(name.clone());
+                        // Choosing what to wake to means wanting to.
+                        alarm.on = true;
+                        changed = true;
+                    }
+                }
+            });
+    });
+    changed
+}

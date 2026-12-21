@@ -762,6 +762,11 @@ pub fn play_glyph_offset(icon: Icon, icon_size: f32) -> Vec2 {
 /// size by
 /// `util::app_icon_rgba` and drawn wherever the app shows its logo.
 pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
+    logo_faded(ui, center, diameter, 255);
+}
+
+/// The logo at `alpha` of its strength, as a mark over a picture.
+pub fn logo_faded(ui: &egui::Ui, center: egui::Pos2, diameter: f32, alpha: u8) {
     let ppp = ui.ctx().pixels_per_point();
     let pixels = (diameter * ppp).round() as usize;
     let id = egui::Id::unique(("spotimir-logo", pixels));
@@ -786,7 +791,7 @@ pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
         texture.id(),
         rect,
         egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-        Color32::WHITE,
+        Color32::from_white_alpha(alpha),
     );
 }
 

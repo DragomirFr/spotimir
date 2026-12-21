@@ -176,6 +176,17 @@ impl ThemeChoice {
     }
 }
 
+/// The accent colour: the logo's green, Windows' own accent colour, or one
+/// the listener picked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AccentChoice {
+    #[default]
+    Logo,
+    Windows,
+    Custom([u8; 3]),
+}
+
 /// How outbound HTTP traffic reaches the network.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -318,6 +329,20 @@ pub struct Settings {
     pub home: HomeSettings,
     /// Tint the interface with the colour of the playing album's art.
     pub accent_from_art: bool,
+    /// The colour of buttons, sliders and what is playing.
+    pub accent: AccentChoice,
+    /// A black window and sidebar in dark mode, for OLED screens.
+    pub pure_black: bool,
+    /// The playing song's blurred cover behind every page.
+    pub cover_background: bool,
+    /// Ctrl+Alt shortcuts that work while another app is in front (Windows).
+    pub global_shortcuts: bool,
+    /// The alarm clock.
+    pub alarm: crate::alarm::Alarm,
+    /// Show the playing song as your Discord status.
+    pub discord_status: bool,
+    /// The connected Last.fm account, which songs are scrobbled to.
+    pub lastfm: Option<crate::lastfm::Session>,
     /// A spectrum or waveform of the playing song behind the player bar.
     pub player_bar_vis: PlayerBarVis,
     /// Allow clicks on the player bar background to cycle visualizer modes.
@@ -524,6 +549,13 @@ impl Default for Settings {
             theme_pair: crate::theme::ThemePair::default(),
             home: HomeSettings::default(),
             accent_from_art: true,
+            accent: AccentChoice::Logo,
+            pure_black: false,
+            cover_background: false,
+            global_shortcuts: true,
+            alarm: crate::alarm::Alarm::default(),
+            discord_status: true,
+            lastfm: None,
             player_bar_vis: PlayerBarVis::Off,
             player_bar_vis_click: true,
             visualizer_fps: crate::milkdrop::DEFAULT_FPS,
