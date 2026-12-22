@@ -766,6 +766,8 @@ pub struct App {
     pub lyrics_backdrop: crate::images::LyricsBackdrop,
     /// The blurred cover behind every page, when that is on.
     pub cover_backdrop: crate::images::LyricsBackdrop,
+    /// Where the desktop lyrics window opened, while it is open.
+    pub desktop_lyrics_opened: Option<[f32; 2]>,
     /// Your stats, read from their file when the dialog opens.
     pub stats: crate::stats::Loader,
     /// The stretch of time Your stats covers.
@@ -1538,6 +1540,7 @@ impl App {
             lyrics_restore_maximized: false,
             lyrics_backdrop: Default::default(),
             cover_backdrop: Default::default(),
+            desktop_lyrics_opened: None,
             stats: Default::default(),
             stats_period: Default::default(),
             lastfm_connecting: Default::default(),
@@ -15836,6 +15839,7 @@ impl App {
         } else {
             crate::ui::show(self, ui);
         }
+        crate::ui::desktop_lyrics::show(self, ctx);
         self.apply_actions(ctx);
         let autoscroll = self.autoscroll.finish(
             ctx,

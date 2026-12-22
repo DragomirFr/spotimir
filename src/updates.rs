@@ -34,12 +34,11 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The GitHub repository that publishes Spotimir's releases, as `owner/name`.
 ///
-/// `None`: Spotimir has no releases yet, so it neither checks for nor installs
-/// any. The upstream feed must never be used here: its releases are Spotifast,
-/// which would replace this app. Before setting this, replace
-/// `assets/update-public-key.hex` with Spotimir's own signing key and point
-/// `DOWNLOADS` at the same repository.
-const REPOSITORY: Option<&str> = None;
+/// The upstream feed must never be used here: its releases are Spotifast,
+/// which would replace this app. `packaging/windows/release.py` makes the
+/// releases and signs them with the key whose public half is
+/// `assets/update-public-key.hex`. `None` turns updates off.
+const REPOSITORY: Option<&str> = Some("DragomirFr/spotimir");
 
 /// Whether this build has releases to update from. Unit tests keep the update
 /// machinery on, so it stays covered while it is unused.
@@ -48,7 +47,7 @@ pub const fn enabled() -> bool {
 }
 
 /// Where the release files are.
-const DOWNLOADS: &str = "https://github.com/crmne/spotifast/releases/download";
+const DOWNLOADS: &str = "https://github.com/DragomirFr/spotimir/releases/download";
 
 type UpdaterCache = Mutex<Option<(crate::settings::ProxyConfig, Updater)>>;
 static UPDATER: UpdaterCache = Mutex::new(None);
@@ -69,7 +68,7 @@ pub const CONFIG: UpdateConfig = UpdateConfig {
     ..UpdateConfig::new(
         match REPOSITORY {
             Some(repository) => repository,
-            None => "crmne/spotifast",
+            None => "DragomirFr/spotimir",
         },
         "Spotimir",
         "spotimir",
@@ -720,7 +719,7 @@ mod tests {
         assert_eq!(
             flatpak.download(),
             Some(
-                "https://github.com/crmne/spotifast/releases/download/v0.18.0/spotimir-v0.18.0-x86_64.flatpak"
+                "https://github.com/DragomirFr/spotimir/releases/download/v0.18.0/spotimir-v0.18.0-x86_64.flatpak"
             )
         );
         assert_eq!(

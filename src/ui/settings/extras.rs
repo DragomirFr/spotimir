@@ -56,6 +56,20 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
                 "Start a playlist at this time every day. Spotimir must be running, in the tray is enough, and the computer awake.",
             ),
         ),
+        RowText::new(
+            gettext(locale, "Desktop lyrics"),
+            gettext(
+                locale,
+                "Float the line being sung over your other windows. Drag it anywhere. It closes with Spotimir's window, but stays while that is minimized.",
+            ),
+        ),
+        RowText::new(
+            gettext(locale, "Lock desktop lyrics"),
+            gettext(
+                locale,
+                "Clicks go through the lyrics to the window behind, and they stay where they are.",
+            ),
+        ),
     ];
     if !section_matches(needle, &title, &rows) {
         return false;
@@ -64,6 +78,28 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
         filtered_row(ui, &palette, needle, &title, &rows[0], |ui| {
             let label = rows[0].title.clone();
             if widgets::switch(ui, &palette, &label, &mut app.settings.cover_background).changed() {
+                *changed = true;
+            }
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[5], |ui| {
+            let label = rows[5].title.clone();
+            if widgets::switch(ui, &palette, &label, &mut app.settings.desktop_lyrics).changed() {
+                // Turned on again, it starts back at the foot of the screen,
+                // so it can't be lost on a display that is gone.
+                app.settings.desktop_lyrics_position = None;
+                *changed = true;
+            }
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[6], |ui| {
+            let label = rows[6].title.clone();
+            if widgets::switch(
+                ui,
+                &palette,
+                &label,
+                &mut app.settings.desktop_lyrics_locked,
+            )
+            .changed()
+            {
                 *changed = true;
             }
         });

@@ -87,16 +87,28 @@ pub enum PlayerBarVis {
     Off,
     Spectrum,
     Waveform,
+    /// Bars growing both ways from the midline, the bass in the middle.
+    Mirror,
+    /// Stacks of lit blocks, like a hi-fi's level meter.
+    Blocks,
+    /// The spectrum as one smooth hill.
+    Hills,
+    /// A row of dots that swell with the music.
+    Dots,
 }
 
 impl PlayerBarVis {
-    /// The mode a click on the player bar moves to: spectrum, waveform,
-    /// then off, as Winamp's visualizer cycles.
+    /// The mode a click on the player bar moves to: each in turn, then off,
+    /// as Winamp's visualizer cycles.
     pub fn next(self) -> Self {
         match self {
             Self::Off => Self::Spectrum,
             Self::Spectrum => Self::Waveform,
-            Self::Waveform => Self::Off,
+            Self::Waveform => Self::Mirror,
+            Self::Mirror => Self::Blocks,
+            Self::Blocks => Self::Hills,
+            Self::Hills => Self::Dots,
+            Self::Dots => Self::Off,
         }
     }
 }
@@ -335,6 +347,12 @@ pub struct Settings {
     pub pure_black: bool,
     /// The playing song's blurred cover behind every page.
     pub cover_background: bool,
+    /// The sung line in a window that floats over other apps.
+    pub desktop_lyrics: bool,
+    /// Clicks go through that window, and it can't be moved.
+    pub desktop_lyrics_locked: bool,
+    /// Where that window was left.
+    pub desktop_lyrics_position: Option<[f32; 2]>,
     /// Ctrl+Alt shortcuts that work while another app is in front (Windows).
     pub global_shortcuts: bool,
     /// The alarm clock.
@@ -552,6 +570,9 @@ impl Default for Settings {
             accent: AccentChoice::Logo,
             pure_black: false,
             cover_background: false,
+            desktop_lyrics: false,
+            desktop_lyrics_locked: false,
+            desktop_lyrics_position: None,
             global_shortcuts: true,
             alarm: crate::alarm::Alarm::default(),
             discord_status: true,
@@ -1573,7 +1594,14 @@ mod tests {
         let json = serde_json::to_string(&disabled).unwrap();
         let restored: Settings = serde_json::from_str(&json).unwrap();
         assert!(!restored.player_bar_vis_click);
-        for mode in [PlayerBarVis::Spectrum, PlayerBarVis::Waveform] {
+        for mode in [
+            PlayerBarVis::Spectrum,
+            PlayerBarVis::Waveform,
+            PlayerBarVis::Mirror,
+            PlayerBarVis::Blocks,
+            PlayerBarVis::Hills,
+            PlayerBarVis::Dots,
+        ] {
             let settings = Settings {
                 player_bar_vis: mode,
                 ..Settings::default()
@@ -1586,7 +1614,11 @@ mod tests {
         assert_eq!(spectrum.player_bar_vis, PlayerBarVis::Spectrum);
         assert_eq!(PlayerBarVis::Off.next(), PlayerBarVis::Spectrum);
         assert_eq!(PlayerBarVis::Spectrum.next(), PlayerBarVis::Waveform);
-        assert_eq!(PlayerBarVis::Waveform.next(), PlayerBarVis::Off);
+        assert_eq!(PlayerBarVis::Waveform.next(), PlayerBarVis::Mirror);
+        assert_eq!(PlayerBarVis::Mirror.next(), PlayerBarVis::Blocks);
+        assert_eq!(PlayerBarVis::Blocks.next(), PlayerBarVis::Hills);
+        assert_eq!(PlayerBarVis::Hills.next(), PlayerBarVis::Dots);
+        assert_eq!(PlayerBarVis::Dots.next(), PlayerBarVis::Off);
     }
 
     #[test]

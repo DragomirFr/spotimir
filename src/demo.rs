@@ -1423,11 +1423,20 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 play_here(app);
                 app.local.playback = crate::player::Playback::Paused;
             }
-            "player-bar-spectrum" | "player-bar-waveform" => {
-                app.settings.player_bar_vis = if surface == "player-bar-spectrum" {
-                    crate::settings::PlayerBarVis::Spectrum
-                } else {
-                    crate::settings::PlayerBarVis::Waveform
+            "player-bar-spectrum"
+            | "player-bar-waveform"
+            | "player-bar-mirror"
+            | "player-bar-blocks"
+            | "player-bar-hills"
+            | "player-bar-dots" => {
+                use crate::settings::PlayerBarVis;
+                app.settings.player_bar_vis = match surface {
+                    "player-bar-spectrum" => PlayerBarVis::Spectrum,
+                    "player-bar-mirror" => PlayerBarVis::Mirror,
+                    "player-bar-blocks" => PlayerBarVis::Blocks,
+                    "player-bar-hills" => PlayerBarVis::Hills,
+                    "player-bar-dots" => PlayerBarVis::Dots,
+                    _ => PlayerBarVis::Waveform,
                 };
                 play_here(app);
                 app.local.playback = crate::player::Playback::Playing;
@@ -1727,6 +1736,13 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "stats" => {
                 app.stats = crate::stats::Loader::preloaded(demo_listens());
                 app.dialog = Some(Dialog::Stats);
+            }
+            // The floating window, with the lyrics panel's own demo song.
+            "desktop-lyrics" => {
+                app.settings.desktop_lyrics = true;
+                app.lyrics_uri = app.now_playing().map(|now| now.uri);
+                app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+                app.show_lyrics_panel = true;
             }
             "settings-extras" => {
                 app.winamp.demo_settings_filter = Some("Spotimir extras".into());

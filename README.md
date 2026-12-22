@@ -35,10 +35,16 @@ Spotify name and logo are trademarks of Spotify AB.
 - A **Translate** button in the lyrics panel, which opens Google Translate.
 - Its own settings, cache, saved sign-in and installer identity, so both apps
   can be installed side by side.
-- No updater. Spotifast's releases would replace this app, so checking for
-  updates is off until `REPOSITORY` is set in `src/updates.rs`.
+- **Desktop lyrics** in Spotimir extras: the sung line in a see-through window
+  over your other apps.
+- Four more player bar visualizers: mirrored bars, blocks, hills and dots.
+- Updates come from this repository's releases, signed with Spotimir's own
+  key. `packaging/windows/release.py` makes them.
 
 ## Build
+
+To try a change, `cargo build --profile fast` rebuilds much sooner than
+`--release`, for a slightly slower app.
 
 You need Rust (the version in `rust-toolchain.toml` installs itself through
 rustup) and a C++ compiler. On Windows, from a folder with a short path:

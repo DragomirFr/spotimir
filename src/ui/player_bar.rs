@@ -138,7 +138,11 @@ fn visualizer(app: &mut App, ui: &egui::Ui, rect: Rect, now: Option<&NowPlaying>
     let painter = ui.painter().with_clip_rect(rect);
     match mode {
         PlayerBarVis::Off => false,
-        PlayerBarVis::Spectrum => {
+        PlayerBarVis::Spectrum
+        | PlayerBarVis::Mirror
+        | PlayerBarVis::Blocks
+        | PlayerBarVis::Hills
+        | PlayerBarVis::Dots => {
             if !sounding && app.player_bar_analyser.settled() {
                 return false;
             }
@@ -153,7 +157,15 @@ fn visualizer(app: &mut App, ui: &egui::Ui, rect: Rect, now: Option<&NowPlaying>
                 .player_bar_analyser
                 .step(&samples, std::time::Instant::now());
             let peaks = app.player_bar_analyser.peaks();
-            spectrum(&painter, rect, &levels, &peaks, &colours, strength);
+            match mode {
+                PlayerBarVis::Mirror => mirror(&painter, rect, &levels, &colours, strength),
+                PlayerBarVis::Blocks => {
+                    blocks(&painter, rect, &levels, &peaks, &colours, strength);
+                }
+                PlayerBarVis::Hills => hills(&painter, rect, &levels, &colours, strength),
+                PlayerBarVis::Dots => dots(&painter, rect, &levels, &colours, strength),
+                _ => spectrum(&painter, rect, &levels, &peaks, &colours, strength),
+            }
             sounding || !app.player_bar_analyser.settled()
         }
         PlayerBarVis::Waveform => {
@@ -335,6 +347,156 @@ fn spectrum(
         }
     }
     painter.add(egui::Shape::mesh(mesh));
+}
+
+/// `levels` averaged into `count` groups, for the styles with fewer, wider
+/// shapes than there are bands.
+fn grouped(levels: &[f32], count: usize) -> Vec<f32> {
+    (0..count)
+        .map(|group| {
+            let from = group * levels.len() / count;
+            let to = ((group + 1) * levels.len() / count).max(from + 1);
+            let band = &levels[from..to.min(levels.len())];
+            band.iter().sum::<f32>() / band.len().max(1) as f32
+        })
+        .collect()
+}
+
+/// Bars growing up and down from the midline, the bass in the middle and
+/// the treble at both ends.
+fn mirror(painter: &egui::Painter, rect: Rect, levels: &[f32], colours: &[Color32], strength: f32) {
+    let count = levels.len();
+    let slot = rect.width() / (2 * count) as f32;
+    let width = (slot - SPECTRUM_GAP).max(1.0);
+    let reach = rect.height() * 0.46;
+    let mut mesh = egui::Mesh::default();
+    for (index, level) in levels.iter().enumerate() {
+        let height = level * reach;
+        if height < 0.5 {
+            continue;
+        }
+        let colour = swept(colours, index as f32 / (count - 1).max(1) as f32);
+        let edge = colour.gamma_multiply(SPECTRUM_ALPHA.1 * strength);
+        let core = colour.gamma_multiply(SPECTRUM_ALPHA.0 * 1.3 * strength);
+        let offset = (index as f32 + 0.5) * slot;
+        for x in [rect.center().x - offset, rect.center().x + offset] {
+            let (left, right) = (x - width / 2.0, x + width / 2.0);
+            let y = rect.center().y;
+            let upper = Rect::from_min_max(pos2(left, y - height), pos2(right, y));
+            let lower = Rect::from_min_max(pos2(left, y), pos2(right, y + height));
+            shaded(&mut mesh, upper, edge, core);
+            shaded(&mut mesh, lower, core, edge);
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+/// Columns of lit blocks with a brighter one hanging at each peak.
+fn blocks(
+    painter: &egui::Painter,
+    rect: Rect,
+    levels: &[f32],
+    peaks: &[f32],
+    colours: &[Color32],
+    strength: f32,
+) {
+    const ROWS: usize = 10;
+    const GAP: f32 = 3.0;
+    let count = ((rect.width() / 26.0) as usize).clamp(1, levels.len());
+    let (levels, peaks) = (grouped(levels, count), grouped(peaks, count));
+    let (column, row) = (rect.width() / count as f32, rect.height() / ROWS as f32);
+    let mut mesh = egui::Mesh::default();
+    for (index, (level, peak)) in levels.iter().zip(&peaks).enumerate() {
+        let colour = swept(colours, index as f32 / (count - 1).max(1) as f32);
+        let lit = (level * ROWS as f32).round() as usize;
+        let cap = (peak * ROWS as f32).round() as usize;
+        for step in 0..lit.max(cap) {
+            let alpha = if step + 1 == cap {
+                SPECTRUM_ALPHA.0 * 1.8
+            } else if step < lit {
+                SPECTRUM_ALPHA.0
+            } else {
+                continue;
+            };
+            let block = Rect::from_min_size(
+                pos2(
+                    rect.left() + index as f32 * column,
+                    rect.bottom() - (step + 1) as f32 * row,
+                ),
+                vec2(column, row),
+            )
+            .shrink(GAP / 2.0);
+            let colour = colour.gamma_multiply(alpha * strength);
+            shaded(&mut mesh, block, colour, colour);
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
+}
+
+/// The spectrum as one smooth hill with a bright ridge.
+fn hills(painter: &egui::Painter, rect: Rect, levels: &[f32], colours: &[Color32], strength: f32) {
+    if levels.len() < 2 {
+        return;
+    }
+    // Each point leans on its neighbours, so single bands don't spike.
+    let smooth: Vec<f32> = (0..levels.len())
+        .map(|index| {
+            let near = &levels[index.saturating_sub(2)..(index + 3).min(levels.len())];
+            near.iter().sum::<f32>() / near.len() as f32
+        })
+        .collect();
+    let last = (smooth.len() - 1) as f32;
+    let reach = rect.height() * 0.9;
+    let ridge: Vec<egui::Pos2> = smooth
+        .iter()
+        .enumerate()
+        .map(|(index, level)| {
+            pos2(
+                rect.left() + rect.width() * index as f32 / last,
+                rect.bottom() - level * reach,
+            )
+        })
+        .collect();
+    let mut mesh = egui::Mesh::default();
+    for (index, point) in ridge.iter().enumerate() {
+        let colour = swept(colours, index as f32 / last);
+        mesh.colored_vertex(*point, colour.gamma_multiply(SPECTRUM_ALPHA.0 * strength));
+        mesh.colored_vertex(
+            pos2(point.x, rect.bottom()),
+            colour.gamma_multiply(SPECTRUM_ALPHA.1 * 0.5 * strength),
+        );
+        if index > 0 {
+            let base = index as u32 * 2;
+            mesh.add_triangle(base - 2, base - 1, base);
+            mesh.add_triangle(base - 1, base + 1, base);
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
+    for (index, pair) in ridge.windows(2).enumerate() {
+        let colour = swept(colours, index as f32 / last).gamma_multiply(PEAK_ALPHA * strength);
+        painter.line_segment([pair[0], pair[1]], egui::Stroke::new(1.5, colour));
+    }
+}
+
+/// A row of dots along the midline that swell with their band.
+fn dots(painter: &egui::Painter, rect: Rect, levels: &[f32], colours: &[Color32], strength: f32) {
+    let count = ((rect.width() / 30.0) as usize).clamp(1, levels.len());
+    let slot = rect.width() / count as f32;
+    for (index, level) in grouped(levels, count).into_iter().enumerate() {
+        let colour = swept(colours, index as f32 / (count - 1).max(1) as f32);
+        let center = pos2(rect.left() + (index as f32 + 0.5) * slot, rect.center().y);
+        let radius = 1.5 + level * rect.height() * 0.32;
+        painter.circle_filled(
+            center,
+            radius * 1.5,
+            colour.gamma_multiply(GLOW_ALPHA * strength),
+        );
+        painter.circle_filled(
+            center,
+            radius,
+            colour.gamma_multiply((SPECTRUM_ALPHA.0 + 0.15 * level) * strength),
+        );
+    }
 }
 
 /// The wave as a neon line in layers of glow, swept across the visualizer's

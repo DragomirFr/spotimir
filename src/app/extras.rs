@@ -222,7 +222,20 @@ impl App {
 
     /// Each frame: the Discord status and Last.fm's now playing follow the
     /// song, and a finished Last.fm connection is kept.
+    /// Whether the lyrics held (or on their way) are this song's.
+    pub fn lyrics_are_for(&self, uri: &str) -> bool {
+        self.lyrics_uri.as_deref() == Some(uri)
+    }
+
     pub(super) fn update_extras(&mut self) {
+        // The floating window needs each song's words with no panel open.
+        // Once per song: a failure has its own retries.
+        if self.settings.desktop_lyrics
+            && let Some(now) = self.now_playing()
+            && (!self.lyrics_are_for(&now.uri) || matches!(self.lyrics, Loadable::NotLoaded))
+        {
+            self.request_lyrics();
+        }
         let connected =
             self.lastfm_connecting.lock().ok().and_then(|mut state| {
                 match std::mem::take(&mut *state) {
