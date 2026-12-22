@@ -455,6 +455,12 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
 /// installed faces for the scripts Inter lacks, drawn the way the desktop
 /// renders text.
 fn install_fonts(ctx: &egui::Context) {
+    set_interface_font(ctx, None);
+}
+
+/// Draws the interface with the listener's own font, Inter behind it for
+/// what it lacks, or with Inter alone.
+pub fn set_interface_font(ctx: &egui::Context, own: Option<&crate::user_font::Faces>) {
     let emoji = egui::FontData::from_static(include_bytes!("../assets/fonts/NotoEmoji.ttf"));
     // fastframe after eef4014 draws the platform's face by default;
     // Spotimir keeps Inter.
@@ -462,6 +468,9 @@ fn install_fonts(ctx: &egui::Context) {
         .primary(fastframe_fonts::Primary::Inter)
         .companion("noto_emoji", std::sync::Arc::new(emoji))
         .definitions();
+    if let Some(faces) = own {
+        crate::user_font::lead(&mut fonts, faces);
+    }
     text_rendering().apply_to(&mut fonts);
     ctx.set_fonts(fonts);
 }

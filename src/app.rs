@@ -766,6 +766,14 @@ pub struct App {
     pub lyrics_backdrop: crate::images::LyricsBackdrop,
     /// The blurred cover behind every page, when that is on.
     pub cover_backdrop: crate::images::LyricsBackdrop,
+    /// When the screensaver started, while it shows.
+    pub screensaver: Option<Instant>,
+    /// The theme being made, while its editor is open.
+    pub theme_draft: Option<crate::theme_draft::Draft>,
+    /// Theme files written or read off the UI thread, to be taken up.
+    theme_files: std::sync::Arc<std::sync::Mutex<Vec<extras::ThemeFile>>>,
+    pub installed_fonts: crate::user_font::Installed,
+    interface_font: extras::InterfaceFont,
     /// Where the desktop lyrics window opened, while it is open.
     pub desktop_lyrics_opened: Option<[f32; 2]>,
     /// Your stats, read from their file when the dialog opens.
@@ -1541,6 +1549,11 @@ impl App {
             lyrics_backdrop: Default::default(),
             cover_backdrop: Default::default(),
             desktop_lyrics_opened: None,
+            screensaver: None,
+            theme_draft: None,
+            theme_files: Default::default(),
+            installed_fonts: Default::default(),
+            interface_font: Default::default(),
             stats: Default::default(),
             stats_period: Default::default(),
             lastfm_connecting: Default::default(),
@@ -1707,6 +1720,7 @@ impl App {
     /// window is (re)created around this long-lived application state.
     pub fn attach(&mut self, ctx: &egui::Context) {
         theme::install(ctx);
+        self.interface_font.forget_window();
         ctx.add_bytes_loader(std::sync::Arc::new(self.backend.art().clone()));
         ctx.add_image_loader(std::sync::Arc::new(self.backend.art().scaler()));
         // The covers the last window's egui held are gone with it.
@@ -5996,10 +6010,19 @@ impl App {
         });
         let palette =
             crate::accent::styled(palette, self.settings.accent, self.settings.pure_black);
+        // The editor's colours, until it is closed.
+        if !matches!(self.dialog, Some(Dialog::ThemeEditor)) {
+            self.theme_draft = None;
+        }
+        let palette = self
+            .theme_draft
+            .as_ref()
+            .map_or(palette, |draft| draft.colours.palette());
         if self.applied_dark != Some(dark) || self.palette != palette {
             // The first colours need no reveal, and the mini player's window
             // is drawn by its skin.
             if self.reveal_theme_changes
+                && self.theme_draft.is_none()
                 && !self.motion.reduced()
                 && self.applied_dark.is_some()
                 && !self.settings.winamp_window
@@ -14411,6 +14434,13 @@ impl App {
                     self.apply_theme(ctx);
                 }
             }
+            Action::EditTheme => self.edit_theme(),
+            Action::SaveTheme => self.save_theme(ctx),
+            Action::ImportTheme(path) => self.import_theme(path, ctx),
+            Action::StartScreensaver => {
+                self.screensaver = Some(Instant::now());
+                ctx.request_repaint();
+            }
             Action::ReloadThemes => {
                 let waker = Waker::default();
                 waker.attach(ctx);
@@ -15310,6 +15340,8 @@ impl App {
         }
         self.handle_control_commands();
         self.update_extras();
+        self.sync_interface_font(ctx);
+        self.watch_idle(ctx);
         self.quit_when_asked(crate::terminate::requested());
         self.handle_events();
         self.open_pending_link();
@@ -15840,6 +15872,7 @@ impl App {
             crate::ui::show(self, ui);
         }
         crate::ui::desktop_lyrics::show(self, ctx);
+        crate::ui::screensaver::show(self, ctx);
         self.apply_actions(ctx);
         let autoscroll = self.autoscroll.finish(
             ctx,

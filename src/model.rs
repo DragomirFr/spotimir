@@ -1152,6 +1152,8 @@ pub enum Dialog {
     Shortcuts,
     /// Your stats: what you played, summed up.
     Stats,
+    /// Making a theme.
+    ThemeEditor,
     /// The signed-in account is not Premium, so nothing will play.
     PremiumNeeded,
     /// Introduce personal Spotify apps to eligible listeners once.
@@ -1329,6 +1331,12 @@ pub enum Action {
     },
     ShowDialog(Dialog),
     CloseDialog,
+    /// Open the theme editor on the colours showing now.
+    EditTheme,
+    SaveTheme,
+    /// A theme file dropped on the window.
+    ImportTheme(std::path::PathBuf),
+    StartScreensaver,
     CreatePlaylist {
         name: String,
         public: bool,

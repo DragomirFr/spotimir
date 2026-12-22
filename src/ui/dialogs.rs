@@ -21,6 +21,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     // click-outside closing, and focus kept inside.
     let mut open = true;
     let done = std::cell::Cell::new(false);
+    let saved = std::cell::Cell::new(false);
     let mut builder = fastframe_ui::Dialog::new("dialog")
         .width(420.0 + 48.0)
         .padding(24.0)
@@ -31,6 +32,19 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         builder = builder.width(520.0 + 48.0).footer(|ui| {
             buttons(ui, |ui| {
                 if theme::pill_button(ui, &palette, &gettext(locale, "Done"), true).clicked() {
+                    done.set(true);
+                }
+            });
+        });
+    }
+    if matches!(dialog, Dialog::ThemeEditor) {
+        // Nothing dims the app: its colours are what is being made.
+        builder = builder.overlay(false).footer(|ui| {
+            buttons(ui, |ui| {
+                if theme::pill_button(ui, &palette, &gettext(locale, "Save"), true).clicked() {
+                    saved.set(true);
+                }
+                if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
                     done.set(true);
                 }
             });
@@ -207,6 +221,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     );
                 }
                 Dialog::Stats => super::stats::body(app, ui),
+                Dialog::ThemeEditor => super::theme_editor::body(app, ui),
                 Dialog::PremiumNeeded => {
                     theme::text(
                         ui,
@@ -238,7 +253,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if let Some(surface) = &response.response {
         app.dialog_rect = Some(surface.rect);
     }
-    if response.closed || !open || done.get() {
+    if saved.get() {
+        app.actions.push(Action::SaveTheme);
+    } else if response.closed || !open || done.get() {
         app.actions.push(Action::CloseDialog);
     }
 }

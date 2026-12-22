@@ -84,7 +84,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         Loadable::Loaded(Some(lyrics)) if app.lyrics_are_for(&now.uri) => Some(lyrics),
         _ => None,
     };
-    let words = words(lyrics, now.position_ms, &song);
+    let words = words(lyrics, app.lyrics_position(&now), &song);
     if now.playing
         && let Some(wait) = words.change_in_ms
     {

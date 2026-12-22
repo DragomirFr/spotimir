@@ -19,6 +19,7 @@ pub mod player_bar;
 mod prerelease;
 pub mod queue;
 pub mod radio;
+pub mod screensaver;
 pub mod search;
 pub mod settings;
 pub mod show;
@@ -26,6 +27,7 @@ pub mod sidebar;
 pub mod skin_cards;
 mod soloist;
 mod stats;
+mod theme_editor;
 pub mod topbar;
 mod update;
 pub mod widgets;
@@ -45,6 +47,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     keys::handle(app, ctx);
     for path in winamp::dropped_skins(ctx) {
         app.actions.push(Action::InstallSkin(path));
+    }
+    let themes: Vec<_> = ctx.input(|input| {
+        input
+            .raw
+            .dropped_files
+            .iter()
+            .map(|file| file.path().to_path_buf())
+            .filter(|path| {
+                path.extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+            })
+            .collect()
+    });
+    for path in themes {
+        app.actions.push(Action::ImportTheme(path));
     }
     let signed_in = app.is_connected() && app.user.is_some();
     let connecting = matches!(app.auth, AuthStatus::Connecting | AuthStatus::Starting)

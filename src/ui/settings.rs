@@ -175,6 +175,53 @@ const ACCENT_PICKER_WIDTH: f32 = 10.0 * ACCENT_SWATCH + 9.0 * 6.0;
 const ACCENT_SWATCH: f32 = 22.0;
 
 /// A row of colour swatches; the newly chosen accent, if any.
+/// Every installed font family, and Inter.
+fn font_picker(app: &mut App, ui: &mut egui::Ui) -> bool {
+    let locale = app.locale;
+    let standard = gettext(locale, "Inter (standard)");
+    let selected = app
+        .settings
+        .interface_font
+        .clone()
+        .unwrap_or_else(|| standard.clone().into_owned());
+    let mut chosen = None;
+    egui::ComboBox::from_id_salt("interface-font")
+        .selected_text(selected)
+        .width(220.0)
+        .height(360.0)
+        .show_ui(ui, |ui| {
+            let current = app.settings.interface_font.as_deref();
+            if ui
+                .selectable_label(current.is_none(), standard.as_ref())
+                .clicked()
+            {
+                chosen = Some(None);
+            }
+            match app.installed_fonts.get(ui.ctx()) {
+                None => {
+                    ui.label(gettext(locale, "Looking for fonts…"));
+                }
+                Some(families) => {
+                    for family in families.iter() {
+                        if ui
+                            .selectable_label(current == Some(family.name.as_str()), &family.name)
+                            .clicked()
+                        {
+                            chosen = Some(Some(family.name.clone()));
+                        }
+                    }
+                }
+            }
+        });
+    match chosen {
+        Some(font) if font != app.settings.interface_font => {
+            app.settings.interface_font = font;
+            true
+        }
+        _ => false,
+    }
+}
+
 fn accent_picker(
     ui: &mut egui::Ui,
     palette: &Palette,
@@ -1420,6 +1467,17 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             gettext(locale, "Pure black"),
             gettext(locale, "A black background in dark mode, for OLED screens."),
         ),
+        RowText::new(
+            gettext(locale, "Make your own theme"),
+            gettext(
+                locale,
+                "Pick the colours yourself. To add a friend's theme, drop its file on this window.",
+            ),
+        ),
+        RowText::new(
+            gettext(locale, "Font"),
+            gettext(locale, "Any font installed on this computer."),
+        ),
     ];
     for index in [8, 9, 10] {
         appearance_rows[index].available &= visualizers;
@@ -1559,6 +1617,38 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     {
                         changed = true;
                     }
+                },
+            );
+            filtered_row(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[15],
+                |ui| {
+                    let own = app.settings.custom_theme.as_deref().is_some_and(|file| {
+                        !fastframe_theme::presets::contains(file)
+                            && file != fastframe_theme::omarchy::FILENAME
+                    });
+                    let label = if own {
+                        gettext(locale, "Edit theme")
+                    } else {
+                        gettext(locale, "New theme")
+                    };
+                    if theme::soft_button(ui, &palette, Some(Icon::Pencil), &label, false).clicked()
+                    {
+                        app.actions.push(Action::EditTheme);
+                    }
+                },
+            );
+            filtered_row(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[16],
+                |ui| {
+                    changed |= font_picker(app, ui);
                 },
             );
             filtered_row(

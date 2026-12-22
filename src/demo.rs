@@ -1744,6 +1744,15 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
                 app.show_lyrics_panel = true;
             }
+            "theme-editor" => app.actions.push(Action::EditTheme),
+            "screensaver" => {
+                play_here(app);
+                app.local.playback = crate::player::Playback::Playing;
+                app.winamp.tap.push(&demo_sound(), 1.0);
+                // Stays through the first seconds, whatever moves meanwhile.
+                app.screensaver = Some(Instant::now() + std::time::Duration::from_secs(6));
+            }
+            "own-font" => app.settings.interface_font = Some("Georgia".into()),
             "settings-extras" => {
                 app.winamp.demo_settings_filter = Some("Spotimir extras".into());
             }

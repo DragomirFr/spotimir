@@ -126,15 +126,41 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 /// same post-equalizer, pre-volume sound as the mini player's visualizer,
 /// so the volume never moves it. Returns whether it is still moving.
 fn visualizer(app: &mut App, ui: &egui::Ui, rect: Rect, now: Option<&NowPlaying>) -> bool {
+    visualizer_as(app, ui, rect, now, app.settings.player_bar_vis, 1.0)
+}
+
+/// The player bar's visualizer along the foot of the screensaver, brighter,
+/// as no words lie over it; mirrored bars when the player bar has none.
+pub(super) fn screensaver_visualizer(
+    app: &mut App,
+    ui: &egui::Ui,
+    rect: Rect,
+    now: Option<&NowPlaying>,
+) {
+    use crate::settings::PlayerBarVis;
+    let mode = match app.settings.player_bar_vis {
+        PlayerBarVis::Off => PlayerBarVis::Mirror,
+        mode => mode,
+    };
+    visualizer_as(app, ui, rect, now, mode, 2.2);
+}
+
+fn visualizer_as(
+    app: &mut App,
+    ui: &egui::Ui,
+    rect: Rect,
+    now: Option<&NowPlaying>,
+    mode: crate::settings::PlayerBarVis,
+    boost: f32,
+) -> bool {
     use crate::settings::PlayerBarVis;
     use crate::vis;
-    let mode = app.settings.player_bar_vis;
     let sounding = app.visualizer_sounding(now);
     let dark = ui.visuals().dark_mode;
     let colours = vis_colours(app.now_playing_palette(), app.palette.accent, dark);
     // Over a light bar the same colour paints more strongly, or white
     // would wash it out.
-    let strength = if dark { 1.0 } else { LIGHT_STRENGTH };
+    let strength = boost * if dark { 1.0 } else { LIGHT_STRENGTH };
     let painter = ui.painter().with_clip_rect(rect);
     match mode {
         PlayerBarVis::Off => false,

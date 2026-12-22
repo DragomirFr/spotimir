@@ -214,6 +214,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             });
         });
         ui.add_space(8.0);
+        timing(app, ui, &palette);
         contents(app, ui);
     });
     let current_width = response.response.rect.width();
@@ -307,7 +308,8 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
         Loadable::Loaded(Some(lyrics)) => lyrics.clone(),
     };
 
-    let active = lyrics.active_line(now.position_ms);
+    let position = app.lyrics_position(&now);
+    let active = lyrics.active_line(position);
     let follow = app.lyrics_following && app.lyrics_line_shown != Some(active);
     // The line being sung is bold and in the accent colour; every other
     // line is quiet, regular text, the same before and after it has been
@@ -386,7 +388,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                     && response.clicked()
                     && let Some(at_ms) = line.at_ms
                 {
-                    app.actions.push(Action::Seek(at_ms));
+                    app.actions.push(Action::Seek(app.sung_at(&now.uri, at_ms)));
                     app.lyrics_following = true;
                 }
                 if is_active && follow {
@@ -428,6 +430,80 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
         app.lyrics_following = false;
     }
     app.lyrics_line_shown = Some(active);
+}
+
+/// How far one press moves the lyrics.
+const TIMING_STEP_MS: i32 = 250;
+
+/// Moves the playing song's lyrics when they run early or late. Kept for
+/// the song; a click on the number puts them back.
+fn timing(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette) {
+    let Some(now) = app.now_playing() else {
+        return;
+    };
+    if !matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if lyrics.synced)
+        || !app.lyrics_are_for(&now.uri)
+    {
+        return;
+    }
+    let locale = app.locale;
+    let shift = app.lyrics_shift(&now.uri);
+    let mut by = None;
+    let mut button = |ui: &mut egui::Ui, icon: Icon, tip: &str, step: i32| {
+        if theme::icon_button(ui, icon, 14.0, palette.secondary, palette.text, tip).clicked() {
+            by = Some(step);
+        }
+    };
+    let (later, earlier) = (
+        gettext(locale, "Show the lyrics later"),
+        gettext(locale, "Show the lyrics earlier"),
+    );
+    let rtl = ui.layout().main_dir() == egui::Direction::RightToLeft;
+    let mut reset = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        if !rtl {
+            ui.add_space(4.0);
+            theme::text(
+                ui,
+                gettext(locale, "Timing"),
+                theme::regular(12.5),
+                palette.secondary,
+            );
+        }
+        if rtl {
+            button(ui, Icon::Plus, &earlier, TIMING_STEP_MS);
+        } else {
+            button(ui, Icon::Minus, &later, -TIMING_STEP_MS);
+        }
+        let label = egui::RichText::new(if shift == 0 {
+            "0.00 s".to_owned()
+        } else {
+            format!("{:+.2} s", f64::from(shift) / 1000.0)
+        })
+        .font(theme::medium(12.5))
+        .color(if shift == 0 {
+            palette.secondary
+        } else {
+            palette.text
+        });
+        let value = ui.add(egui::Label::new(label).sense(Sense::click()));
+        if shift != 0 {
+            reset = value
+                .on_hover_text(gettext(locale, "Put the timing back"))
+                .clicked();
+        }
+        if rtl {
+            button(ui, Icon::Minus, &later, -TIMING_STEP_MS);
+        } else {
+            button(ui, Icon::Plus, &earlier, TIMING_STEP_MS);
+        }
+    });
+    if reset {
+        app.shift_lyrics(&now.uri, 0);
+    } else if let Some(by) = by {
+        app.shift_lyrics(&now.uri, by);
+    }
 }
 
 pub fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
@@ -626,7 +702,7 @@ fn with_cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, top: f32) {
 
 /// The playing song's cover filling the top of `column`, with its title and
 /// artists beneath, aligned to its left edge or centred.
-fn big_cover(app: &mut App, ui: &mut egui::Ui, column: Rect, align: Align) {
+pub(super) fn big_cover(app: &mut App, ui: &mut egui::Ui, column: Rect, align: Align) {
     let Some(now) = app.now_playing() else {
         return;
     };
@@ -841,7 +917,7 @@ fn cover_opens_immersive(app: &mut App, ui: &egui::Ui, cover: Rect, art: bool) {
     let _ = (app, ui, cover, art);
 }
 
-fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
+pub(super) fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     theme::apply_local(ui, &theme::Palette::dark());
     #[cfg(feature = "milkdrop")]
     if milkdrop_backdrop(app, ui, rect) {
@@ -952,6 +1028,7 @@ fn fullscreen_header(app: &mut App, ui: &mut egui::Ui) {
             {
                 app.actions.push(Action::SetLyricsFullscreen(false));
             }
+            timing(app, ui, &palette);
             let loaded = matches!(&app.lyrics, Loadable::Loaded(Some(_)));
             if loaded
                 && !app.lyrics_following
@@ -1063,7 +1140,8 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
         Loadable::Loaded(Some(lyrics)) => lyrics.clone(),
     };
 
-    let active = lyrics.active_line(now.position_ms);
+    let position = app.lyrics_position(&now);
+    let active = lyrics.active_line(position);
     // A Follow click resets the remembered line after drawing. Other frames
     // record the shown line before any line-click action restores following.
     if !app
@@ -1176,7 +1254,7 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                     && response.clicked()
                     && let Some(at_ms) = line.at_ms
                 {
-                    app.actions.push(Action::Seek(at_ms));
+                    app.actions.push(Action::Seek(app.sung_at(&now.uri, at_ms)));
                     app.actions.push(Action::FollowLyrics);
                 }
                 if is_active && follow {
@@ -1220,12 +1298,10 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
             .lines
             .iter()
             .filter_map(|line| line.at_ms)
-            .find(|at| *at > now.position_ms)
+            .find(|at| *at > position)
     {
         ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(u64::from(
-                next - now.position_ms,
-            )));
+            .request_repaint_after(std::time::Duration::from_millis(u64::from(next - position)));
     }
 }
 

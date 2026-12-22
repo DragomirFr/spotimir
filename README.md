@@ -38,6 +38,13 @@ Spotify name and logo are trademarks of Spotify AB.
 - **Desktop lyrics** in Spotimir extras: the sung line in a see-through window
   over your other apps.
 - Four more player bar visualizers: mirrored bars, blocks, hills and dots.
+- **Lyrics timing:** the minus and plus in the lyrics views move a song's
+  lyrics when they run early or late, and Spotimir remembers it per song.
+- **Your own themes and font** in Settings > Appearance: pick six colours in
+  the theme editor and use any installed font. A theme is a small file; drop
+  a friend's on the window to use it.
+- **Screensaver** in Spotimir extras (Windows): the cover, a clock and the
+  visualizer, full screen, when nobody touches the computer for a while.
 - Updates come from this repository's releases, signed with Spotimir's own
   key. `packaging/windows/release.py` makes them.
 

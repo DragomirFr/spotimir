@@ -347,6 +347,13 @@ pub struct Settings {
     pub pure_black: bool,
     /// The playing song's blurred cover behind every page.
     pub cover_background: bool,
+    /// Lyrics running early or late, by song: milliseconds to move their
+    /// clock on.
+    pub lyrics_timing: std::collections::BTreeMap<String, i32>,
+    /// An installed font family for the interface, in place of Inter.
+    pub interface_font: Option<String>,
+    /// Minutes without a touch before the screensaver; 0 keeps it off.
+    pub screensaver_minutes: u32,
     /// The sung line in a window that floats over other apps.
     pub desktop_lyrics: bool,
     /// Clicks go through that window, and it can't be moved.
@@ -570,6 +577,9 @@ impl Default for Settings {
             accent: AccentChoice::Logo,
             pure_black: false,
             cover_background: false,
+            lyrics_timing: Default::default(),
+            interface_font: None,
+            screensaver_minutes: 0,
             desktop_lyrics: false,
             desktop_lyrics_locked: false,
             desktop_lyrics_position: None,

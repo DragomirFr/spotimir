@@ -55,7 +55,7 @@ pub fn styled(mut palette: Palette, accent: AccentChoice, pure_black: bool) -> P
     palette
 }
 
-fn mix(from: Color32, to: Color32, amount: f32) -> Color32 {
+pub(crate) fn mix(from: Color32, to: Color32, amount: f32) -> Color32 {
     let blend =
         |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * amount).round() as u8;
     Color32::from_rgb(
@@ -66,7 +66,7 @@ fn mix(from: Color32, to: Color32, amount: f32) -> Color32 {
 }
 
 /// Relative luminance, 0 for black and 1 for white.
-fn luminance(colour: Color32) -> f32 {
+pub(crate) fn luminance(colour: Color32) -> f32 {
     let channel = |c: u8| {
         let c = f32::from(c) / 255.0;
         if c <= 0.039_28 {

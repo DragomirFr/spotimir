@@ -70,6 +70,14 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
                 "Clicks go through the lyrics to the window behind, and they stay where they are.",
             ),
         ),
+        RowText::new(
+            gettext(locale, "Screensaver"),
+            gettext(
+                locale,
+                "The cover, a clock and the visualizer, full screen, when music plays in Spotimir's window and nobody touches the computer for a while. Any key or mouse movement ends it.",
+            ),
+        )
+        .when(cfg!(windows)),
     ];
     if !section_matches(needle, &title, &rows) {
         return false;
@@ -104,6 +112,11 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
             }
         });
         if cfg!(windows) {
+            filtered_row(ui, &palette, needle, &title, &rows[7], |ui| {
+                *changed |= screensaver_controls(app, ui);
+            });
+        }
+        if cfg!(windows) {
             filtered_row(ui, &palette, needle, &title, &rows[1], |ui| {
                 let label = rows[1].title.clone();
                 if widgets::switch(ui, &palette, &label, &mut app.settings.global_shortcuts)
@@ -134,6 +147,40 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
         });
     });
     true
+}
+
+/// When the screensaver starts, and a button to see it now.
+fn screensaver_controls(app: &mut App, ui: &mut egui::Ui) -> bool {
+    let palette = app.palette;
+    let locale = app.locale;
+    let label = |minutes: u32| match minutes {
+        0 => gettext(locale, "Off").into_owned(),
+        minutes => {
+            gettext(locale, "After {minutes} min").replace("{minutes}", &minutes.to_string())
+        }
+    };
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        if theme::soft_button(ui, &palette, None, &gettext(locale, "Start now"), false).clicked() {
+            app.actions.push(Action::StartScreensaver);
+        }
+        egui::ComboBox::from_id_salt("screensaver")
+            .selected_text(label(app.settings.screensaver_minutes))
+            .width(120.0)
+            .show_ui(ui, |ui| {
+                for minutes in [0, 2, 5, 10, 30] {
+                    changed |= ui
+                        .selectable_value(
+                            &mut app.settings.screensaver_minutes,
+                            minutes,
+                            label(minutes),
+                        )
+                        .changed();
+                }
+            });
+    });
+    changed
 }
 
 /// Connect or disconnect Last.fm.
