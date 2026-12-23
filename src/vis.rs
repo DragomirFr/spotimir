@@ -55,6 +55,8 @@ const SPEC_SCALE: f32 = 0.5;
 /// child process, when one is running.
 pub struct AudioTap {
     samples: Mutex<VecDeque<f32>>,
+    /// How many samples have come through since the start.
+    came: std::sync::atomic::AtomicU64,
     /// The ring the MilkDrop child reads, attached while its window is open.
     #[cfg(feature = "milkdrop")]
     shm: Mutex<Option<std::sync::Arc<crate::milkdrop::shm::Ring>>>,
@@ -74,6 +76,7 @@ impl Default for AudioTap {
     fn default() -> Self {
         Self {
             samples: Mutex::new(VecDeque::with_capacity(KEPT)),
+            came: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "milkdrop")]
             shm: Mutex::new(None),
             #[cfg(feature = "milkdrop")]
@@ -104,6 +107,7 @@ impl AudioTap {
     pub fn push(&self, interleaved: &[f64], gain: f32) {
         let mut samples = self.samples.lock().unwrap_or_else(|p| p.into_inner());
         record_mono(&mut samples, interleaved, gain);
+        self.count(interleaved);
         drop(samples);
         #[cfg(feature = "milkdrop")]
         {
@@ -127,6 +131,7 @@ impl AudioTap {
     pub fn try_push(&self, interleaved: &[f64], gain: f32) {
         if let Ok(mut samples) = self.samples.try_lock() {
             record_mono(&mut samples, interleaved, gain);
+            self.count(interleaved);
         }
         // Each lock is kept through the write: a clone of the ring here
         // could turn out to be the last, and free it on this thread.
@@ -163,6 +168,23 @@ impl AudioTap {
             *slot = *sample;
         }
         out
+    }
+
+    /// Notes samples just recorded, while their lock is still held.
+    fn count(&self, interleaved: &[f64]) {
+        let frames = interleaved.len() / NUM_CHANNELS as usize;
+        self.came
+            .fetch_add(frames as u64, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The samples that came since `cursor`, as far as they are still kept,
+    /// and moves it on.
+    pub fn since(&self, cursor: &mut u64) -> Vec<f32> {
+        let samples = self.samples.lock().unwrap_or_else(|p| p.into_inner());
+        let came = self.came.load(std::sync::atomic::Ordering::Relaxed);
+        let new = came.saturating_sub(*cursor).min(samples.len() as u64) as usize;
+        *cursor = came;
+        samples.range(samples.len() - new..).copied().collect()
     }
 
     pub fn clear(&self) {
@@ -306,7 +328,7 @@ impl Sink for Tapped {
 /// The classic analyser's FFT, as Winamp's own source has it: 512
 /// samples under a Hann window, 256 magnitudes out, each halved. The
 /// player bar's analyser runs the same transform over more samples.
-struct Fft {
+pub(crate) struct Fft {
     bit_reversed: Vec<usize>,
     envelope: Vec<f32>,
     twiddles: Vec<(f32, f32)>,
@@ -315,7 +337,7 @@ struct Fft {
 }
 
 impl Fft {
-    fn new(n: usize) -> Self {
+    pub(crate) fn new(n: usize) -> Self {
         let mut bit_reversed: Vec<usize> = (0..n).collect();
         let mut j = 0;
         for i in 0..n {
@@ -351,7 +373,7 @@ impl Fft {
         }
     }
 
-    fn spectrum(&mut self, wave: &[f32], out: &mut [f32]) {
+    pub(crate) fn spectrum(&mut self, wave: &[f32], out: &mut [f32]) {
         let n = self.real.len();
         for i in 0..n {
             let from = self.bit_reversed[i];

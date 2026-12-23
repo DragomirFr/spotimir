@@ -119,7 +119,7 @@ fn tile(ui: &mut egui::Ui, app: &App, value: &str, label: &str) {
     let width = width.max(100.0);
     let (rect, _) = ui.allocate_exact_size(vec2(width, 64.0), Sense::hover());
     ui.painter()
-        .rect_filled(rect, theme::RADIUS, palette.surface_hover);
+        .rect_filled(rect, theme::radius(), palette.surface_hover);
     ui.painter().text(
         pos2(rect.left() + 12.0, rect.top() + 10.0),
         egui::Align2::LEFT_TOP,
@@ -147,7 +147,7 @@ fn list(app: &mut App, ui: &mut egui::Ui, title: &str, items: &[Ranked], playabl
             ui.allocate_exact_size(vec2(ui.available_width(), COVER + 8.0), Sense::click());
         if response.hovered() && playable {
             ui.painter()
-                .rect_filled(rect, theme::RADIUS_SMALL, palette.surface_hover);
+                .rect_filled(rect, theme::corner(4), palette.surface_hover);
         }
         let mut x = rect.left() + 4.0;
         ui.painter().text(

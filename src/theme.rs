@@ -254,8 +254,31 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
     }
 }
 
-pub const RADIUS: u8 = 12;
-pub const RADIUS_SMALL: u8 = 4;
+/// How much of the standard roundness corners have, in percent.
+static CORNERS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(100);
+
+/// Makes every corner this round; whether that is a change.
+pub fn set_corners(corners: crate::looks::Corners) -> bool {
+    let percent = corners.percent();
+    CORNERS.swap(percent, std::sync::atomic::Ordering::Relaxed) != percent
+}
+
+/// A corner that is `standard` round on standard settings.
+pub fn corner(standard: u8) -> u8 {
+    let percent = CORNERS.load(std::sync::atomic::Ordering::Relaxed);
+    (u32::from(standard) * percent / 100).min(127) as u8
+}
+
+/// Cards and menus.
+pub fn radius() -> u8 {
+    corner(12)
+}
+
+/// Buttons, fields and rows.
+pub fn radius_small() -> u8 {
+    corner(6)
+}
+
 pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
 /// The compact track list: one line, no cover.
@@ -370,8 +393,8 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.selection.bg_fill = palette.accent.gamma_multiply(0.35);
     visuals.selection.stroke = Stroke::new(1.0, palette.accent);
     visuals.window_stroke = Stroke::new(1.0, palette.outline);
-    visuals.window_corner_radius = CornerRadius::same(RADIUS + 2);
-    visuals.menu_corner_radius = CornerRadius::same(RADIUS);
+    visuals.window_corner_radius = CornerRadius::same(radius() + 2);
+    visuals.menu_corner_radius = CornerRadius::same(radius());
     visuals.window_shadow = egui::epaint::Shadow {
         offset: [0, 6],
         blur: 24,
@@ -384,7 +407,7 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
         spread: 0,
         color: palette.shadow,
     };
-    let corner = CornerRadius::same(RADIUS_SMALL + 2);
+    let corner = CornerRadius::same(radius_small());
     for widget in [
         &mut visuals.widgets.inactive,
         &mut visuals.widgets.hovered,
@@ -512,6 +535,11 @@ fastframe_icons::icons! {
         EyeOff => "eye-off",
         ExternalLink => lucide "external-link",
         Link => "link",
+        Message => "message",
+        Palette => "palette",
+        Pulse => "pulse",
+        Send => "send",
+        UserPlus => "user-plus",
         Gamepad => "gamepad-2",
         Globe => "globe",
         GripVertical => "grip-vertical",
@@ -1574,7 +1602,7 @@ pub(crate) mod tests {
             assert!(style.visuals.dark_mode);
             assert_eq!(
                 style.visuals.widgets.inactive.corner_radius,
-                CornerRadius::same(RADIUS_SMALL + 2)
+                CornerRadius::same(radius_small())
             );
             assert_eq!(
                 style.visuals.selection.stroke,

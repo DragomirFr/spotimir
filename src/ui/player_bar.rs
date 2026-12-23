@@ -54,7 +54,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         .show_separator_line(false)
         .frame(
             Frame::new()
-                .fill(fill)
+                .fill(super::backdrop::pane(app, fill))
                 .inner_margin(Margin::symmetric(16, 0)),
         )
         .show(ui, |ui| {
@@ -154,11 +154,22 @@ fn visualizer_as(
     mode: crate::settings::PlayerBarVis,
     boost: f32,
 ) -> bool {
+    use crate::pulse::Colours;
     use crate::settings::PlayerBarVis;
     use crate::vis;
     let sounding = app.visualizer_sounding(now);
     let dark = ui.visuals().dark_mode;
-    let colours = vis_colours(app.now_playing_palette(), app.palette.accent, dark);
+    let colours = match app.settings.player_bar_vis_colours {
+        Colours::Cover => vis_colours(app.now_playing_palette(), app.palette.accent, dark),
+        Colours::Accent => vis_colours(None, app.palette.accent, dark),
+        chosen => {
+            let fixed = chosen
+                .palette(&[], [0; 3])
+                .map(|colour| colour.map(|part| (part * 255.0) as u8));
+            // A set in greys has no hue to make vivid.
+            vis_colours(Some(&fixed), app.palette.accent, dark)
+        }
+    };
     // Over a light bar the same colour paints more strongly, or white
     // would wash it out.
     let strength = boost * if dark { 1.0 } else { LIGHT_STRENGTH };
@@ -169,7 +180,15 @@ fn visualizer_as(
         | PlayerBarVis::Mirror
         | PlayerBarVis::Blocks
         | PlayerBarVis::Hills
-        | PlayerBarVis::Dots => {
+        | PlayerBarVis::Dots
+        | PlayerBarVis::Ribbons
+        | PlayerBarVis::Neon
+        | PlayerBarVis::Piano
+        | PlayerBarVis::Embers
+        | PlayerBarVis::Rain
+        | PlayerBarVis::Ripples
+        | PlayerBarVis::Skyline
+        | PlayerBarVis::Comet => {
             if !sounding && app.player_bar_analyser.settled() {
                 return false;
             }
@@ -191,7 +210,24 @@ fn visualizer_as(
                 }
                 PlayerBarVis::Hills => hills(&painter, rect, &levels, &colours, strength),
                 PlayerBarVis::Dots => dots(&painter, rect, &levels, &colours, strength),
-                _ => spectrum(&painter, rect, &levels, &peaks, &colours, strength),
+                PlayerBarVis::Spectrum => {
+                    spectrum(&painter, rect, &levels, &peaks, &colours, strength);
+                }
+                newer => {
+                    let moment = app.beat();
+                    super::vis_styles::draw(
+                        newer,
+                        &painter,
+                        rect,
+                        &super::vis_styles::Sound {
+                            levels: &levels,
+                            moment: &moment,
+                            time: app.pulse.time_heard(),
+                            colours: &colours,
+                            strength,
+                        },
+                    );
+                }
             }
             sounding || !app.player_bar_analyser.settled()
         }
@@ -252,7 +288,7 @@ fn vis_colours(art: Option<&[[u8; 3]]>, accent: Color32, dark: bool) -> Vec<Colo
 
 /// The colour `at` the given fraction of the way along `colours`, from the
 /// first at 0 to the last at 1.
-fn swept(colours: &[Color32], at: f32) -> Color32 {
+pub(super) fn swept(colours: &[Color32], at: f32) -> Color32 {
     let Some(last) = colours.len().checked_sub(1) else {
         return Color32::TRANSPARENT;
     };
@@ -299,7 +335,7 @@ fn within_brightness(colour: Color32, dark: bool) -> Color32 {
 }
 
 /// Adds a rectangle shaded from `top` to `bottom`.
-fn shaded(mesh: &mut egui::Mesh, rect: Rect, top: Color32, bottom: Color32) {
+pub(super) fn shaded(mesh: &mut egui::Mesh, rect: Rect, top: Color32, bottom: Color32) {
     let base = mesh.vertices.len() as u32;
     mesh.colored_vertex(rect.left_top(), top);
     mesh.colored_vertex(rect.right_top(), top);
@@ -378,7 +414,7 @@ fn spectrum(
 
 /// `levels` averaged into `count` groups, for the styles with fewer, wider
 /// shapes than there are bands.
-fn grouped(levels: &[f32], count: usize) -> Vec<f32> {
+pub(super) fn grouped(levels: &[f32], count: usize) -> Vec<f32> {
     (0..count)
         .map(|group| {
             let from = group * levels.len() / count;
@@ -1253,7 +1289,8 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     // The bar's last control, right of the volume, like Spotify's. It gives
     // way before anything else, once Listening activity has; **F** stays.
     let room = ui.max_rect().right() - transport_right;
-    if full_screen_button_fits(room) {
+    let buttons = app.settings.looks.buttons;
+    if buttons.full_screen && full_screen_button_fits(room) {
         let inside = app.lyrics_fullscreen.is_some();
         let (icon, tip) = if inside {
             (Icon::Shrink, gettext(app.locale, "Leave full screen (Esc)"))
@@ -1327,27 +1364,117 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         .filter(|_| remote)
         .and_then(|now| now.device_kind.as_deref())
         .map_or(Icon::Speaker, super::devices::device_icon);
-    let devices = theme::icon_button(
+    let devices = buttons.devices.then(|| {
+        theme::icon_button(
+            ui,
+            icon,
+            18.0,
+            if remote {
+                palette.accent
+            } else {
+                palette.secondary
+            },
+            palette.text,
+            &gettext(app.locale, "Connect to a device"),
+        )
+    });
+    // Without the button, its popup opens over the volume.
+    let at = devices
+        .as_ref()
+        .map_or(controls.response.rect, |devices| devices.rect);
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(egui::Id::unique(super::devices::BUTTON_RECT_ID), at)
+    });
+    if devices.is_some_and(|devices| devices.clicked()) {
+        app.actions.push(Action::ToggleDevicesPopup);
+    }
+    if buttons.queue {
+        queue_control(app, ui);
+    }
+    if buttons.lyrics && theme::icon_button(
         ui,
-        icon,
+        Icon::Mic,
         18.0,
-        if remote {
+        if app.show_lyrics_panel {
             palette.accent
         } else {
             palette.secondary
         },
         palette.text,
-        &gettext(app.locale, "Connect to a device"),
-    );
-    ui.ctx().data_mut(|data| {
-        data.insert_temp(
-            egui::Id::unique(super::devices::BUTTON_RECT_ID),
-            devices.rect,
-        )
-    });
-    if devices.clicked() {
-        app.actions.push(Action::ToggleDevicesPopup);
+        &gettext(app.locale, "Lyrics"),
+    )
+    .clicked()
+    {
+        app.actions.push(Action::ToggleLyricsPanel);
     }
+    // The Listening activity and Jam buttons are the first to go in a narrow
+    // window, so they never crowd the transport. With room for one, it is
+    // Listening activity's, or Jam's while in one.
+    let button = 18.0 + theme::ICON_BUTTON_PAD;
+    let fits = |ui: &egui::Ui, buttons: f32| {
+        let gap = ui.spacing().item_spacing.x;
+        let left = ui.min_rect().left() - (button + gap) * buttons;
+        left - transport_right >= TRANSPORT_GAP
+    };
+    let in_jam = app.jam.status != JamStatus::Out;
+    let jam = app.jam_available();
+    // In a Jam its button always shows: it is the way out.
+    let jam = jam && (buttons.jam || in_jam);
+    let friends = buttons.friends && (!(jam && in_jam) || fits(ui, 2.0));
+    if friends
+        && fits(ui, 1.0)
+        && theme::icon_button(
+            ui,
+            Icon::Users,
+            18.0,
+            if app.show_friends_panel {
+                palette.accent
+            } else {
+                palette.secondary
+            },
+            palette.text,
+            &gettext(app.locale, "Listening activity"),
+        )
+        .clicked()
+    {
+        app.actions.push(Action::ToggleFriendsPanel);
+    }
+    if jam && fits(ui, 1.0) {
+        let waiting = app.jam_unread() + app.jam_letters();
+        let name = match waiting {
+            0 => gettext(app.locale, "Jam").into_owned(),
+            count => gettext(app.locale, "Jam ({count} new)")
+                .replace("{count}", &count.to_string()),
+        };
+        let button = theme::icon_button(
+            ui,
+            Icon::BoomBox,
+            18.0,
+            if in_jam {
+                palette.accent
+            } else if app.jam.panel {
+                palette.text
+            } else {
+                palette.secondary
+            },
+            palette.text,
+            &name,
+        );
+        // Something waits: a message, a request or an invitation.
+        if waiting > 0 && !app.jam.panel {
+            let at = button.rect.center() + vec2(8.0, -8.0);
+            ui.painter().circle_filled(at, 4.0, palette.accent);
+        }
+        if button.clicked() {
+            app.actions.push(Action::Jam(JamAction::TogglePanel));
+        }
+    }
+    stream_badge(app, ui, now, transport_right);
+}
+
+/// The queue button, which also takes songs dropped on it.
+fn queue_control(app: &mut App, ui: &mut egui::Ui) {
+    let palette = app.palette;
     let queue_open = app.show_queue_panel || matches!(app.page(), Page::Queue);
     let queue_button = theme::icon_button(
         ui,
@@ -1375,73 +1502,6 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
                 .collect(),
         });
     }
-    if theme::icon_button(
-        ui,
-        Icon::Mic,
-        18.0,
-        if app.show_lyrics_panel {
-            palette.accent
-        } else {
-            palette.secondary
-        },
-        palette.text,
-        &gettext(app.locale, "Lyrics"),
-    )
-    .clicked()
-    {
-        app.actions.push(Action::ToggleLyricsPanel);
-    }
-    // The Listening activity and Jam buttons are the first to go in a narrow
-    // window, so they never crowd the transport. With room for one, it is
-    // Listening activity's, or Jam's while in one.
-    let button = 18.0 + theme::ICON_BUTTON_PAD;
-    let fits = |ui: &egui::Ui, buttons: f32| {
-        let gap = ui.spacing().item_spacing.x;
-        let left = ui.min_rect().left() - (button + gap) * buttons;
-        left - transport_right >= TRANSPORT_GAP
-    };
-    let in_jam = app.jam.status != JamStatus::Out;
-    let jam = app.jam_available();
-    let friends = !(jam && in_jam) || fits(ui, 2.0);
-    if friends
-        && fits(ui, 1.0)
-        && theme::icon_button(
-            ui,
-            Icon::Users,
-            18.0,
-            if app.show_friends_panel {
-                palette.accent
-            } else {
-                palette.secondary
-            },
-            palette.text,
-            &gettext(app.locale, "Listening activity"),
-        )
-        .clicked()
-    {
-        app.actions.push(Action::ToggleFriendsPanel);
-    }
-    if jam
-        && fits(ui, 1.0)
-        && theme::icon_button(
-            ui,
-            Icon::BoomBox,
-            18.0,
-            if in_jam {
-                palette.accent
-            } else if app.jam.panel {
-                palette.text
-            } else {
-                palette.secondary
-            },
-            palette.text,
-            &gettext(app.locale, "Jam"),
-        )
-        .clicked()
-    {
-        app.actions.push(Action::Jam(JamAction::TogglePanel));
-    }
-    stream_badge(app, ui, now, transport_right);
 }
 
 fn stream_badge(app: &App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_right: f32) {

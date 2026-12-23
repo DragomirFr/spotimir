@@ -1006,10 +1006,23 @@ pub struct SoftenedCovers {
     retry_at: HashMap<String, Instant>,
     ready_tx: std::sync::mpsc::Sender<SoftenedResult>,
     ready_rx: std::sync::mpsc::Receiver<SoftenedResult>,
+    /// How much they are blurred; at 0 they are only kept small.
+    blur: f32,
 }
 
 impl Default for SoftenedCovers {
     fn default() -> Self {
+        Self::blurred(COVER_BLUR)
+    }
+}
+
+impl SoftenedCovers {
+    /// Covers as they are, for pictures made of them.
+    pub fn sharp() -> Self {
+        Self::blurred(0.0)
+    }
+
+    fn blurred(blur: f32) -> Self {
         let (ready_tx, ready_rx) = std::sync::mpsc::channel();
         Self {
             textures: HashMap::new(),
@@ -1018,6 +1031,7 @@ impl Default for SoftenedCovers {
             retry_at: HashMap::new(),
             ready_tx,
             ready_rx,
+            blur,
         }
     }
 }
@@ -1096,11 +1110,12 @@ impl SoftenedCovers {
         let ready_uri = uri.to_string();
         let ctx = ctx.clone();
         let inner = Arc::clone(&loader.inner);
+        let blur = self.blur;
         loader.inner.runtime.spawn(async move {
             let result = match inner.fetch(&ready_uri).await {
                 Ok(bytes) => inner
                     .runtime
-                    .spawn_blocking(move || blurred_background(&bytes, COVER_BLUR))
+                    .spawn_blocking(move || blurred_background(&bytes, blur))
                     .await
                     .map_err(|error| error.to_string()),
                 Err(error) => Err(error),
@@ -1117,7 +1132,11 @@ fn blurred_background(bytes: &[u8], sigma: f32) -> Option<egui::ColorImage> {
 }
 
 fn blurred_image(image: image::DynamicImage, sigma: f32) -> egui::ColorImage {
-    let image = image.thumbnail(256, 256).blur(sigma).to_rgba8();
+    let image = if sigma > 0.0 {
+        image.thumbnail(256, 256).blur(sigma).to_rgba8()
+    } else {
+        image.thumbnail(640, 640).to_rgba8()
+    };
     egui::ColorImage::from_rgba_unmultiplied(
         [image.width() as usize, image.height() as usize],
         image.as_raw(),

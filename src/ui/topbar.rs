@@ -345,6 +345,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 };
 
             let search_room = (ui.available_width() - window_controls.topbar_width).max(0.0);
+            // Pulse's button gives way first: G and Settings open it too.
+            let pulse_button = app.visualizers_available()
+                && search_room - controls - badges(true) - ICON_BUTTON_SIZE - ITEM_SPACING
+                    >= SEARCH_IDEAL;
+            let controls = if pulse_button {
+                controls + ICON_BUTTON_SIZE + ITEM_SPACING
+            } else {
+                controls
+            };
             // What sits before the field: the page padding, the navigation
             // buttons, and any window buttons. The panels beside the page
             // keep room for it (`least_width`).
@@ -571,6 +580,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 .clicked()
                 {
                     app.actions.push(Action::Open(Page::Settings));
+                }
+                if pulse_button
+                    && theme::icon_button(
+                        ui,
+                        Icon::Pulse,
+                        ICON_BUTTON_ICON,
+                        palette.secondary,
+                        palette.text,
+                        &gettext(locale, "Pulse, the visualizer that follows the beat (G)"),
+                    )
+                    .clicked()
+                {
+                    app.actions
+                        .push(Action::Pulse(crate::app::pulse::PulseAction::Toggle));
                 }
                 if app.visualizers_available()
                     && theme::icon_button(

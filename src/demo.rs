@@ -992,6 +992,43 @@ fn demo_friends() -> Vec<crate::session_reads::FriendActivity> {
     ]
 }
 
+/// Invented friends, and an invitation from one of them.
+#[cfg(feature = "demo")]
+fn demo_jam_friends(app: &mut App) {
+    use crate::jam::friends::{Friend, Friends, Kind, Letter, Presence};
+    let now = jiff::Timestamp::now().as_millisecond();
+    let friend = |name: &str, waiting, seen: Option<i64>, code: Option<&str>| Friend {
+        name: name.into(),
+        since: now - 1_000_000,
+        waiting,
+        presence: seen.map(|ago| Presence {
+            seen: now - ago,
+            code: code.map(str::to_owned),
+        }),
+    };
+    app.settings.jam_friends = true;
+    app.jam.social.friends = Some(Box::new(Friends {
+        known: true,
+        code: Some("H4TRWQ8N".into()),
+        list: [
+            ("mia", friend("Mia Lindqvist", false, Some(5_000), None)),
+            ("ola", friend("Ola", false, Some(5_000), Some("ABCD2345"))),
+            ("tess", friend("Tess", false, Some(9_000), None)),
+            ("lee", friend("Lee", false, Some(9_000_000), None)),
+            ("new", friend("?", true, None, None)),
+        ]
+        .map(|(uid, friend)| (uid.to_owned(), friend))
+        .into(),
+        letters: vec![Letter {
+            from: "ola".into(),
+            kind: Kind::Invite,
+            name: "Ola".into(),
+            code: Some("ABCD2345".into()),
+            at: now,
+        }],
+    }));
+}
+
 /// An invented jam for `--demo-show jam` and `jam-guest`: people of both
 /// scripts, a queue with votes, a vote to skip, and reactions spread over
 /// the first seconds.
@@ -1104,6 +1141,35 @@ fn demo_jam(app: &mut App, hosting: bool) {
             .collect(),
         ..Room::default()
     };
+    let mut room = room;
+    for (slot, (by, text, shows)) in [
+        ("mia", "Who put this on? I love it", None),
+        ("sam", "Me! Wait for the drop at 2:10", None),
+        ("mia", "🔥🔥", None),
+        ("carmine", "Next one's for you", Some(5)),
+        ("noor", "أحب هذه الأغنية", None),
+        (
+            "yuki",
+            "Can we do a whole evening of this? I'll bring the playlist from last summer, it has all of Bonobo on it",
+            None,
+        ),
+        ("carmine", "Friday at eight?", None),
+        ("yuki", "Yes 🎉", None),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        room.chat.insert(
+            format!("{by}_{slot:02}"),
+            crate::jam::Said {
+                text: text.into(),
+                name: by.into(),
+                by: by.into(),
+                at: now - 900_000 + slot as i64 * 115_000,
+                song: shows.map(song),
+            },
+        );
+    }
     app.jam.panel = true;
     app.jam.status = JamStatus::In;
     app.jam.code = "K7QXM2PD".into();
@@ -1143,6 +1209,12 @@ fn play_here(app: &mut App) {
     app.local.volume = app.settings.volume;
     // Where the displayed song was, so the player bar shows the same time.
     app.local.position_ms = now.as_ref().map_or(0, |now| now.position_ms);
+}
+
+/// Has the visualisers hear drums, as if a song played.
+#[cfg(feature = "demo")]
+fn demo_drums(app: &mut App) {
+    app.pulse.demo = Some((Instant::now(), crate::pulse::beat::drums(124.0, 90.0)));
 }
 
 /// Half a second of stereo sound shaped like a busy mix, the same every
@@ -1535,6 +1607,19 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             }
             "jam" => demo_jam(app, true),
             "jam-guest" => demo_jam(app, false),
+            "jam-chat" | "jam-people" | "jam-friends" => {
+                demo_jam(app, true);
+                demo_jam_friends(app);
+                app.jam.social.tab = match surface {
+                    "jam-chat" => crate::app::jam::social::Tab::Chat,
+                    "jam-people" => crate::app::jam::social::Tab::People,
+                    _ => crate::app::jam::social::Tab::Friends,
+                };
+            }
+            "jam-out-friends" => {
+                app.jam.panel = true;
+                demo_jam_friends(app);
+            }
             "listen-along" => {
                 app.show_friends_panel = true;
                 app.friends = Loadable::Loaded(demo_friends());
@@ -1569,16 +1654,22 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             | "player-bar-mirror"
             | "player-bar-blocks"
             | "player-bar-hills"
-            | "player-bar-dots" => {
+            | "player-bar-dots"
+            | "player-bar-ribbons"
+            | "player-bar-neon"
+            | "player-bar-piano"
+            | "player-bar-embers"
+            | "player-bar-rain"
+            | "player-bar-ripples"
+            | "player-bar-skyline"
+            | "player-bar-comet" => {
                 use crate::settings::PlayerBarVis;
-                app.settings.player_bar_vis = match surface {
-                    "player-bar-spectrum" => PlayerBarVis::Spectrum,
-                    "player-bar-mirror" => PlayerBarVis::Mirror,
-                    "player-bar-blocks" => PlayerBarVis::Blocks,
-                    "player-bar-hills" => PlayerBarVis::Hills,
-                    "player-bar-dots" => PlayerBarVis::Dots,
-                    _ => PlayerBarVis::Waveform,
-                };
+                let name = surface.trim_start_matches("player-bar-");
+                app.settings.player_bar_vis =
+                    serde_json::from_value::<PlayerBarVis>(name.into()).unwrap_or_default();
+                if name.len() > 1 && surface != "player-bar-spectrum" {
+                    demo_drums(app);
+                }
                 play_here(app);
                 app.local.playback = crate::player::Playback::Playing;
                 app.winamp.tap.push(&demo_sound(), 1.0);
@@ -1892,6 +1983,53 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.winamp.tap.push(&demo_sound(), 1.0);
                 // Stays through the first seconds, whatever moves meanwhile.
                 app.screensaver = Some(Instant::now() + std::time::Duration::from_secs(6));
+            }
+            // Pulse on a scene of its own: `pulse-ink`; just `pulse` starts
+            // with the first.
+            surface if surface == "pulse" || surface.starts_with("pulse-") => {
+                play_here(app);
+                app.local.playback = crate::player::Playback::Playing;
+                demo_drums(app);
+                let key = surface.trim_start_matches("pulse").trim_start_matches('-');
+                app.pulse
+                    .start_with(crate::pulse::scene_named(key).unwrap_or(0));
+                app.settings.pulse.hold = surface != "pulse";
+                app.actions.push(Action::Pulse(
+                    crate::app::pulse::PulseAction::Toggle,
+                ));
+            }
+            "themes" => app.dialog = Some(Dialog::ThemeGallery),
+            "settings-looks" => app.winamp.demo_settings_filter = Some("Make it yours".into()),
+            "settings-pulse" => app.winamp.demo_settings_filter = Some("Pulse".into()),
+            surface if surface.starts_with("wear-") => {
+                let name = surface.trim_start_matches("wear-").replace('-', " ");
+                let index = crate::ready_themes::READY
+                    .iter()
+                    .position(|ready| ready.name.eq_ignore_ascii_case(&name));
+                app.actions.push(Action::WearReadyTheme(index.unwrap_or(0)));
+            }
+            "behind-cover" => app.settings.looks.behind = crate::looks::Behind::Cover,
+            "behind-pulse" => {
+                app.settings.looks.behind = crate::looks::Behind::Pulse;
+                app.settings.looks.dim = 50;
+                play_here(app);
+                app.local.playback = crate::player::Playback::Playing;
+                demo_drums(app);
+            }
+            "behind-picture" => {
+                app.settings.looks.behind = crate::looks::Behind::Picture;
+                app.settings.looks.picture =
+                    std::env::var_os("SPOTIMIR_DEMO_PICTURE").and_then(|picture| {
+                        crate::wallpaper::keep(picture.as_ref(), &app.backgrounds_folder()).ok()
+                    });
+            }
+            "behind-lyrics" => {
+                app.settings.pulse.behind_lyrics = true;
+                demo_drums(app);
+            }
+            "behind-screensaver" => {
+                app.settings.pulse.screensaver = true;
+                demo_drums(app);
             }
             "own-font" => app.settings.interface_font = Some("Georgia".into()),
             "settings-extras" => {
@@ -9238,7 +9376,7 @@ mod tests {
                 // Draw the full Settings page, including MilkDrop.
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
-                    egui::vec2(1280.0, 4000.0),
+                    egui::vec2(1280.0, 6000.0),
                 )),
                 ..Default::default()
             };

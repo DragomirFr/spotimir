@@ -6,6 +6,7 @@
 //! through a Firebase Realtime Database.
 //!
 //! - `net` talks to the database on a thread of its own.
+//! - `friends` keeps the list of friends and the letters between them.
 //! - `core` decides, with no input or output: where the song should be, when
 //!   to correct it, the queue's order, who may do what.
 //! - `crate::app::jam` joins both to the player, `crate::ui::jam` draws.
@@ -15,6 +16,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 pub mod core;
+pub mod friends;
 pub mod net;
 
 /// One database user: an anonymous sign-in, kept between launches.
@@ -126,6 +128,23 @@ pub struct Reaction {
 /// The emoji a reaction can be; anything else is dropped.
 pub const REACTIONS: [&str; 6] = ["❤️", "🔥", "😂", "🎉", "👏", "😭"];
 
+/// Something said in the jam's chat.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Said {
+    pub text: String,
+    /// The name it was said under, as whoever said it may have left.
+    pub name: String,
+    pub by: Uid,
+    pub at: ServerMs,
+    /// A song shown with it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub song: Option<Song>,
+}
+
+/// The longest message, in the UTF-16 units the rules count.
+pub const MESSAGE_UNITS: usize = 500;
+
 /// A jam as the database holds it, at `/jams/{code}`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -140,6 +159,8 @@ pub struct Room {
     pub skips: BTreeMap<String, BTreeMap<Uid, bool>>,
     pub reactions: BTreeMap<String, Reaction>,
     pub banned: BTreeMap<Uid, bool>,
+    /// By place; each person has a few, used in turn.
+    pub chat: BTreeMap<String, Said>,
 }
 
 /// What someone who lets friends listen along plays, at
@@ -180,6 +201,12 @@ pub enum Command {
         on: bool,
     },
     React(String),
+    Say {
+        text: String,
+        song: Option<Song>,
+    },
+    /// Take a message back, or as the host away.
+    Unsay(String),
     Kick(Uid),
     SetRules(Rules),
     MakeHost(Uid),
@@ -193,6 +220,9 @@ pub enum Command {
     /// Remove these paths below the jam: old votes, skips, reactions and
     /// members who are gone. Host only.
     Tidy(Vec<String>),
+    /// Look after friends, or stop.
+    Social(bool),
+    Friend(friends::Do),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,6 +257,9 @@ pub enum Event {
     NotShared,
     /// The names of those listening along to this account.
     Listeners(Vec<String>),
+    /// The friends list or its letters changed.
+    Friends(Box<friends::Friends>),
+    Told(friends::Told),
 }
 
 /// Where the database is.

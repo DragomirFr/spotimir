@@ -95,21 +95,49 @@ pub enum PlayerBarVis {
     Hills,
     /// A row of dots that swell with the music.
     Dots,
+    /// Three silky bands that weave through one another.
+    Ribbons,
+    /// The spectrum's outline as a neon tube, and its reflection.
+    Neon,
+    /// Piano keys that light up, throwing beams.
+    Piano,
+    /// Sparks rising from the loud notes.
+    Embers,
+    /// Drops of light falling on the spectrum.
+    Rain,
+    /// Rings that leave the middle on every beat.
+    Ripples,
+    /// A skyline whose windows light up.
+    Skyline,
+    /// A light that runs along the bar, a step to each beat.
+    Comet,
 }
 
 impl PlayerBarVis {
+    /// Every mode with its name, in the order a click goes through them.
+    pub const ALL: [(Self, &'static str); 15] = [
+        (Self::Off, "Off"),
+        (Self::Spectrum, "Spectrum"),
+        (Self::Waveform, "Waveform"),
+        (Self::Mirror, "Mirrored bars"),
+        (Self::Blocks, "Blocks"),
+        (Self::Hills, "Hills"),
+        (Self::Dots, "Dots"),
+        (Self::Ribbons, "Ribbons"),
+        (Self::Neon, "Neon"),
+        (Self::Piano, "Piano"),
+        (Self::Embers, "Embers"),
+        (Self::Rain, "Rain"),
+        (Self::Ripples, "Ripples"),
+        (Self::Skyline, "Skyline"),
+        (Self::Comet, "Comet"),
+    ];
+
     /// The mode a click on the player bar moves to: each in turn, then off,
     /// as Winamp's visualizer cycles.
     pub fn next(self) -> Self {
-        match self {
-            Self::Off => Self::Spectrum,
-            Self::Spectrum => Self::Waveform,
-            Self::Waveform => Self::Mirror,
-            Self::Mirror => Self::Blocks,
-            Self::Blocks => Self::Hills,
-            Self::Hills => Self::Dots,
-            Self::Dots => Self::Off,
-        }
+        let at = Self::ALL.iter().position(|(mode, _)| *mode == self);
+        Self::ALL[(at.unwrap_or(0) + 1) % Self::ALL.len()].0
     }
 }
 
@@ -347,6 +375,8 @@ pub struct Settings {
     pub pure_black: bool,
     /// The playing song's blurred cover behind every page.
     pub cover_background: bool,
+    /// Corners, background, buttons and the like.
+    pub looks: crate::looks::Looks,
     /// Lyrics running early or late, by song: milliseconds to move their
     /// clock on.
     pub lyrics_timing: std::collections::BTreeMap<String, i32>,
@@ -358,6 +388,10 @@ pub struct Settings {
     pub jam: bool,
     /// The name others in a jam see; `None` is the Spotify name.
     pub jam_name: Option<String>,
+    /// Friends are kept and looked after.
+    pub jam_friends: bool,
+    /// Friends see that this user is here, and the way to their jam.
+    pub friends_see_me: bool,
     /// Whether friends' rows offer to listen along with them.
     pub listen_along: bool,
     /// Whether friends may listen along to this account, exactly in step.
@@ -380,6 +414,10 @@ pub struct Settings {
     pub lastfm: Option<crate::lastfm::Session>,
     /// A spectrum or waveform of the playing song behind the player bar.
     pub player_bar_vis: PlayerBarVis,
+    /// What colours it draws in; the cover's follow `accent_from_art`.
+    pub player_bar_vis_colours: crate::pulse::Colours,
+    /// Pulse, the visualizer that follows the beat.
+    pub pulse: crate::pulse::Choices,
     /// Allow clicks on the player bar background to cycle visualizer modes.
     pub player_bar_vis_click: bool,
     /// How many frames a second the player bar's visualizer and the mini
@@ -587,11 +625,14 @@ impl Default for Settings {
             accent: AccentChoice::Logo,
             pure_black: false,
             cover_background: false,
+            looks: Default::default(),
             lyrics_timing: Default::default(),
             interface_font: None,
             screensaver_minutes: 0,
             jam: true,
             jam_name: None,
+            jam_friends: false,
+            friends_see_me: true,
             listen_along: true,
             share_listening: false,
             discord_join: false,
@@ -603,6 +644,8 @@ impl Default for Settings {
             discord_status: true,
             lastfm: None,
             player_bar_vis: PlayerBarVis::Off,
+            player_bar_vis_colours: Default::default(),
+            pulse: Default::default(),
             player_bar_vis_click: true,
             visualizer_fps: crate::milkdrop::DEFAULT_FPS,
             volume: (u16::MAX as u32 * 70 / 100) as u16,
@@ -782,6 +825,13 @@ impl Settings {
                 });
                 settings.migrate_proxy(text);
                 settings.forget_unusable_screen_rate();
+                settings.looks.clean();
+                // Before 0.24 the cover was a switch of its own.
+                if std::mem::take(&mut settings.cover_background)
+                    && settings.looks.behind == crate::looks::Behind::Nothing
+                {
+                    settings.looks.behind = crate::looks::Behind::Cover;
+                }
                 settings.proxy_password_legacy = !settings.proxy_password.is_empty();
                 settings
             }
@@ -1619,14 +1669,7 @@ mod tests {
         let json = serde_json::to_string(&disabled).unwrap();
         let restored: Settings = serde_json::from_str(&json).unwrap();
         assert!(!restored.player_bar_vis_click);
-        for mode in [
-            PlayerBarVis::Spectrum,
-            PlayerBarVis::Waveform,
-            PlayerBarVis::Mirror,
-            PlayerBarVis::Blocks,
-            PlayerBarVis::Hills,
-            PlayerBarVis::Dots,
-        ] {
+        for (mode, _) in PlayerBarVis::ALL {
             let settings = Settings {
                 player_bar_vis: mode,
                 ..Settings::default()
@@ -1640,10 +1683,14 @@ mod tests {
         assert_eq!(PlayerBarVis::Off.next(), PlayerBarVis::Spectrum);
         assert_eq!(PlayerBarVis::Spectrum.next(), PlayerBarVis::Waveform);
         assert_eq!(PlayerBarVis::Waveform.next(), PlayerBarVis::Mirror);
-        assert_eq!(PlayerBarVis::Mirror.next(), PlayerBarVis::Blocks);
-        assert_eq!(PlayerBarVis::Blocks.next(), PlayerBarVis::Hills);
-        assert_eq!(PlayerBarVis::Hills.next(), PlayerBarVis::Dots);
-        assert_eq!(PlayerBarVis::Dots.next(), PlayerBarVis::Off);
+        assert_eq!(PlayerBarVis::Comet.next(), PlayerBarVis::Off);
+        let mut seen = Vec::new();
+        let mut mode = PlayerBarVis::Off;
+        for _ in PlayerBarVis::ALL {
+            assert!(!seen.contains(&mode), "{mode:?} comes round too soon");
+            seen.push(mode);
+            mode = mode.next();
+        }
     }
 
     #[test]

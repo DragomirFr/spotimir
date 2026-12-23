@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use egui::{Key, Modifiers};
 
 use crate::app::App;
+use crate::app::pulse::PulseAction;
 use crate::i18n::{Locale, gettext, pgettext};
 use crate::model::{Action, Dialog, Page};
 
@@ -121,12 +122,30 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
             // Space always controls the current song, even when a song row
             // or button has focus. Enter still activates the focused control.
             key(Modifiers::NONE, Key::Space, Action::TogglePlay);
+            if app.visualizers_available() {
+                key(
+                    Modifiers::NONE,
+                    Key::G,
+                    Action::Pulse(PulseAction::Toggle),
+                );
+            }
             key(Modifiers::ALT, Key::ArrowLeft, Action::Back);
             key(Modifiers::ALT, Key::ArrowRight, Action::Forward);
             key(Modifiers::COMMAND, Key::ArrowLeft, Action::Previous);
             key(Modifiers::COMMAND, Key::ArrowRight, Action::Next);
             key(Modifiers::COMMAND, Key::ArrowUp, Action::VolumeBy(5));
             key(Modifiers::COMMAND, Key::ArrowDown, Action::VolumeBy(-5));
+        }
+        if !editing_text && app.dialog.is_none() && app.pulse.open {
+            for (pressed, action) in [
+                (Key::F, PulseAction::Fill),
+                (Key::N, PulseAction::Step(1)),
+                (Key::P, PulseAction::Step(-1)),
+                (Key::H, PulseAction::Hold),
+                (Key::C, PulseAction::Colours),
+            ] {
+                key(Modifiers::NONE, pressed, Action::Pulse(action));
+            }
         }
         if !editing_text && app.dialog.is_none() {
             key(
@@ -216,6 +235,8 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
             app.actions.push(Action::CloseDialog);
         } else if app.show_devices {
             app.show_devices = false;
+        } else if app.pulse.open {
+            app.actions.push(Action::Pulse(PulseAction::Toggle));
         } else if app.lyrics_fullscreen.is_some() {
             app.actions.push(Action::SetLyricsFullscreen(false));
         }
@@ -384,6 +405,16 @@ pub fn shortcuts(locale: Locale) -> Vec<(Cow<'static, str>, Cow<'static, str>)> 
             gettext(locale, "Go to the playing album"),
         ),
         (keys(WINAMP_SHORTCUT), gettext(locale, "Mini player")),
+        (
+            keys("G"),
+            gettext(locale, "Pulse, the visualizer that follows the beat"),
+        ),
+        (
+            keys("N  /  P"),
+            gettext(locale, "Pulse: next or previous scene"),
+        ),
+        (keys("H"), gettext(locale, "Pulse: keep this scene")),
+        (keys("C"), gettext(locale, "Pulse: other colours")),
         (
             keys(MILKDROP_SHORTCUT),
             gettext(locale, "MilkDrop, under the mini player"),

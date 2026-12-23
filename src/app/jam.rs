@@ -9,6 +9,7 @@ use crate::jam::{
 };
 
 mod list;
+pub mod social;
 
 /// What the jam buttons ask for.
 #[derive(Clone, Debug)]
@@ -30,6 +31,21 @@ pub enum JamAction {
     },
     VoteSkip(bool),
     React(&'static str),
+    /// Say this in the chat.
+    Say(String),
+    /// Show the song playing in the chat.
+    SaySong,
+    /// Take this message away.
+    Unsay(String),
+    /// Add a song from the chat to the queue.
+    AddSong(Song),
+    Friend(crate::jam::friends::Do),
+    /// Ask a friend into the jam here, or a new one.
+    Invite(Uid),
+    /// Go to the jam a friend is in.
+    JoinFriend(String),
+    /// Copy one's own friend code.
+    CopyFriendCode,
     Kick(Uid),
     MakeHost(Uid),
     SetRules(Rules),
@@ -83,6 +99,8 @@ pub struct Jam {
     /// The jam to join once this one is left.
     join_next: Option<String>,
     pub following: Option<Following>,
+    /// The chat and friends.
+    pub social: social::Social,
     /// Who listens along to this account now.
     pub listeners: Vec<String>,
     handle: Option<Handle>,
@@ -384,6 +402,45 @@ impl App {
                     self.jam_send(Send::VoteSkip { serial, on });
                 }
             }
+            JamAction::Say(text) => self.say(text, None),
+            JamAction::SaySong => self.say_song(),
+            JamAction::Unsay(place) => self.jam_send(Send::Unsay(place)),
+            JamAction::AddSong(song) => {
+                self.toast(gettext(self.locale, "Added to the Jam's queue"));
+                self.jam_send(Send::AddSongs(vec![song]));
+            }
+            JamAction::Friend(wish) => self.friend(wish, ctx),
+            JamAction::Invite(uid) => self.invite_friend(uid, ctx),
+            JamAction::JoinFriend(code) => {
+                // Their invitation is answered with it.
+                let friends = self.jam.social.friends.as_ref();
+                let from = friends.and_then(|friends| {
+                    let mut letters = friends.letters.iter();
+                    letters.find(|letter| letter.code.as_ref() == Some(&code))
+                });
+                if let Some(from) = from.map(|letter| letter.from.clone()) {
+                    self.friend(crate::jam::friends::Do::Decline(from), ctx);
+                }
+                if self.in_jam() && self.jam.code == code {
+                    self.toast(gettext(self.locale, "You're already in this Jam."));
+                } else {
+                    self.jam.invited = Some(code);
+                    self.jam_action(JamAction::AcceptInvite, ctx);
+                }
+            }
+            JamAction::CopyFriendCode => {
+                let friends = self.jam.social.friends.as_ref();
+                if let Some(code) = friends.and_then(|friends| friends.code.clone()) {
+                    ctx.copy_text(match code.split_at_checked(4) {
+                        Some((start, end)) => format!("{start}-{end}"),
+                        None => code,
+                    });
+                    self.toast(gettext(
+                        self.locale,
+                        "Copied your friend code. Whoever has it can ask to be your friend.",
+                    ));
+                }
+            }
             JamAction::React(emoji) => self.jam_send(Send::React(emoji.to_owned())),
             JamAction::Kick(uid) => self.jam_send(Send::Kick(uid)),
             JamAction::MakeHost(uid) => self.jam_send(Send::MakeHost(uid)),
@@ -493,6 +550,7 @@ impl App {
         self.jam.asked_elsewhere = None;
         self.jam.looking_up = None;
         self.jam.list = None;
+        self.jam.social.out();
         self.jam_unload_next();
         if let Some(repeat) = self.jam.repeat_before.take() {
             self.set_repeat(repeat);
@@ -562,6 +620,7 @@ impl App {
         {
             self.jam_action(JamAction::Join(code), ctx);
         }
+        self.sync_friends(ctx);
         self.share_listening(ctx);
         self.jam_looked_up(ctx);
         self.jam_hang_up(ctx);
@@ -581,6 +640,10 @@ impl App {
                 self.jam.code = code;
                 self.jam.me = me;
                 self.jam.code_draft.clear();
+                for uid in std::mem::take(&mut self.jam.social.invite_next) {
+                    let code = self.jam.code.clone();
+                    self.jam_send(Send::Friend(crate::jam::friends::Do::Invite { uid, code }));
+                }
                 self.jam.sync.reset();
                 self.jam.conductor.reset();
                 // Repeating one song would hold everybody on it.
@@ -595,6 +658,7 @@ impl App {
             Event::Room(mut room) => {
                 self.jam_answered(&room);
                 self.jam_keep_own(&mut room);
+                self.chat_came(&room);
                 if let Some(old) = &self.jam.room {
                     let now = self.jam_now();
                     let before = core::live(old, now);
@@ -651,6 +715,8 @@ impl App {
                     });
                 }
             }
+            Event::Friends(friends) => self.friends_came(friends),
+            Event::Told(told) => self.friend_told(told),
             Event::Followed(beacon) => {
                 let play = beacon.and_then(|beacon| beacon.play);
                 self.jam.beacon = play;
@@ -681,7 +747,8 @@ impl App {
     fn jam_hang_up(&mut self, ctx: &egui::Context) {
         let used = self.jam.status != JamStatus::Out
             || self.jam.following.is_some()
-            || self.jam.shared.is_some();
+            || self.jam.shared.is_some()
+            || self.friends_needed();
         if used || self.jam.handle.is_none() {
             self.jam.unused_since = None;
             return;
@@ -690,6 +757,7 @@ impl App {
         let left = Duration::from_secs(30).saturating_sub(since.elapsed());
         if left.is_zero() {
             self.jam.handle = None;
+            self.jam.social.forget_connection();
             self.jam.unused_since = None;
         } else {
             ctx.request_repaint_after(left);
@@ -1947,8 +2015,11 @@ mod tests {
         );
     }
 
+    /// What was sent, other than who this is to friends.
     fn sent(app: &App) -> Vec<Send> {
-        app.jam.sent.take()
+        let mut sent = app.jam.sent.take();
+        sent.retain(|sent| !matches!(sent, Send::Social(_) | Send::Friend(_)));
+        sent
     }
 
     #[test]

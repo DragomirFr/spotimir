@@ -64,7 +64,8 @@ impl Colours {
             } else {
                 mix(accent, Color32::BLACK, 0.15)
             },
-            on_accent: if luminance(accent) > 0.35 {
+            // Beyond this, white on it falls under a contrast of 3.
+            on_accent: if luminance(accent) > 0.3 {
                 Color32::from_rgb(0x08, 0x0a, 0x0c)
             } else {
                 Color32::WHITE

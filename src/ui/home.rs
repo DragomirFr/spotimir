@@ -40,9 +40,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     ui.add_space(6.0);
-    let greeting = crate::util::greeting(app.locale);
-    theme::text(ui, greeting.as_ref(), theme::bold(34.0), palette.text);
-    ui.add_space(14.0);
+    let greeting = app.settings.looks.greeting(
+        &crate::util::greeting(app.locale),
+        app.user.as_ref().and_then(|user| user.display_name.as_deref()),
+    );
+    if let Some(greeting) = greeting {
+        theme::text(ui, greeting, theme::bold(34.0), palette.text);
+        ui.add_space(14.0);
+    }
     quick_access(app, ui);
     ui.add_space(16.0);
 
@@ -227,7 +232,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                         palette.surface
                     };
                     ui.painter()
-                        .rect_filled(rect, CornerRadius::same(TILE_RADIUS), fill);
+                        .rect_filled(rect, CornerRadius::same(theme::corner(TILE_RADIUS)), fill);
                     let cover = Rect::from_min_size(rect.min, Vec2::splat(TILE_HEIGHT));
                     if *liked {
                         super::sidebar::liked_cover(ui, cover, f32::from(TILE_RADIUS));

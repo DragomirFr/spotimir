@@ -13,7 +13,7 @@ use fastframe_ui::{
     ShadowColors, ShadowShape, Size, Theme, Tokens,
 };
 
-use crate::theme::{Icon, Palette, RADIUS, RADIUS_SMALL};
+use crate::theme::{self, Icon, Palette};
 
 /// fastframe-ui's colours from a Spotimir palette.
 pub fn colors(palette: &Palette) -> Colors {
@@ -62,9 +62,9 @@ pub fn look(palette: &Palette) -> Look {
         .named("Spotimir")
         .with_theme(Theme::uniform("Spotimir", colors))
         .with_shape(|shape| {
-            // Controls round at 6, cards and menus at 8 (theme.rs RADIUS).
-            shape.radius = f32::from(RADIUS_SMALL + 2);
-            shape.radius_lg = f32::from(RADIUS);
+            // Controls round at 6, cards and menus at 8 (theme.rs radius).
+            shape.radius = f32::from(theme::radius_small());
+            shape.radius_lg = f32::from(theme::radius());
             let [xsmall, small, medium, large] = HEIGHTS;
             shape.controls = ControlSizes {
                 heights: PerSize::new(xsmall, small, medium, large),
@@ -89,8 +89,8 @@ pub fn look(palette: &Palette) -> Look {
             metrics.menu.icon = 16.0;
             metrics.menu.icon_gap = 10.0;
             metrics.menu.separator = 9.0;
-            metrics.popover.radius = fastframe_ui::metrics::Corner::Points(f32::from(RADIUS));
-            metrics.dialog.radius = fastframe_ui::metrics::Corner::Points(f32::from(RADIUS + 2));
+            metrics.popover.radius = fastframe_ui::metrics::Corner::Points(f32::from(theme::radius()));
+            metrics.dialog.radius = fastframe_ui::metrics::Corner::Points(f32::from(theme::radius() + 2));
             // Settings rows sit back to back with their text at the top, as
             // Spotimir's did; the space between them is the caller's.
             metrics.settings.row_height = 0.0;

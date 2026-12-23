@@ -82,7 +82,13 @@ pub(super) fn paint_cover_with_thumbnail(
     if !ui.is_rect_visible(rect) {
         return;
     }
-    let corner = CornerRadius::same(radius.min(127.0) as u8);
+    // A round picture, an artist's, stays round whatever the corners.
+    let radius = if radius >= rect.width() / 2.0 - 0.5 {
+        radius.min(127.0)
+    } else {
+        f32::from(theme::corner(radius as u8))
+    };
+    let corner = CornerRadius::same(radius as u8);
     let at = |url| CoverAt { url, rect, corner };
     // A copy at this size, or while it is made, the nearest copy of the
     // same artwork already on the GPU.
@@ -531,7 +537,7 @@ fn menu_item_response(
     if ui.is_rect_visible(rect) {
         if (response.hovered() || highlighted) && enabled {
             ui.painter()
-                .rect_filled(rect, CornerRadius::same(6), palette.surface_hover);
+                .rect_filled(rect, CornerRadius::same(theme::corner(6)), palette.surface_hover);
         }
         let color = if enabled { palette.text } else { palette.dim };
         let mut x = rect.left() + 10.0;
@@ -592,7 +598,7 @@ pub fn menu_frame(palette: &Palette) -> egui::Frame {
     egui::Frame::new()
         .fill(palette.overlay)
         .stroke(Stroke::new(1.0, palette.outline))
-        .corner_radius(CornerRadius::same(theme::RADIUS))
+        .corner_radius(CornerRadius::same(theme::radius()))
         .inner_margin(egui::Margin::same(6))
         .shadow(egui::epaint::Shadow {
             offset: [0, 6],
@@ -1022,7 +1028,7 @@ fn picker_row(
     if ui.is_rect_visible(rect) {
         if response.hovered() || highlighted {
             ui.painter()
-                .rect_filled(rect, CornerRadius::same(6), palette.surface_hover);
+                .rect_filled(rect, CornerRadius::same(theme::corner(6)), palette.surface_hover);
         }
         let cover_rect =
             Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), Vec2::splat(28.0));
@@ -2056,14 +2062,14 @@ pub(crate) fn paint_row_fill(
         // color so selecting a song does not mark it as playing.
         ui.painter().rect_filled(
             rect,
-            CornerRadius::same(6),
+            CornerRadius::same(theme::corner(6)),
             palette
                 .secondary
                 .gamma_multiply(if hovered { 0.30 } else { 0.20 }),
         );
     } else if hovered && hover {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(6), row_hover_fill(palette));
+            .rect_filled(rect, CornerRadius::same(theme::corner(6)), row_hover_fill(palette));
     }
 }
 
@@ -2211,7 +2217,7 @@ pub(crate) fn cover_cell(
         let scrim = |alpha: u8| {
             painter.rect_filled(
                 cover_rect,
-                CornerRadius::same(4),
+                CornerRadius::same(theme::corner(4)),
                 Color32::from_black_alpha(alpha),
             );
         };
@@ -2851,7 +2857,7 @@ pub fn drag_ghost(ctx: &egui::Context, palette: &Palette, locale: Locale) {
             egui::Frame::new()
                 .fill(palette.overlay)
                 .stroke(Stroke::new(1.0, palette.outline))
-                .corner_radius(CornerRadius::same(theme::RADIUS))
+                .corner_radius(CornerRadius::same(theme::radius()))
                 .inner_margin(egui::Margin::symmetric(10, 6))
                 .shadow(egui::epaint::Shadow {
                     offset: [0, 4],
@@ -3023,7 +3029,7 @@ pub fn card(
             palette.surface.gamma_multiply(0.55)
         };
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(theme::RADIUS), fill);
+            .rect_filled(rect, CornerRadius::same(theme::radius()), fill);
         let image_rect = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(image_size));
         let radius = if circular { image_size / 2.0 } else { 8.0 };
         paint_shadow(ui, &palette, image_rect, radius);
@@ -3193,7 +3199,7 @@ pub fn skeleton_rows(ui: &mut Ui, palette: &Palette, locale: Locale, count: usiz
             pos2(rect.left() + 12.0, top + (theme::ROW_HEIGHT - 40.0) / 2.0),
             Vec2::splat(40.0),
         );
-        painter.rect_filled(cover, CornerRadius::same(4), fill);
+        painter.rect_filled(cover, CornerRadius::same(theme::corner(4)), fill);
         let room = (rect.right() - cover.right() - 32.0).clamp(0.0, 420.0);
         for (line, (y, height)) in [(top + 18.0, 10.0), (top + 34.0, 8.0)]
             .into_iter()
@@ -3203,7 +3209,7 @@ pub fn skeleton_rows(ui: &mut Ui, palette: &Palette, locale: Locale, count: usiz
                 pos2(cover.right() + 14.0, y),
                 vec2(room * skeleton_share(index, line), height),
             );
-            painter.rect_filled(bar, CornerRadius::same(4), fill);
+            painter.rect_filled(bar, CornerRadius::same(theme::corner(4)), fill);
         }
     }
 }
@@ -3266,12 +3272,12 @@ fn skeleton_cards_sized(
             pos2(art.left(), art.bottom() + 12.0),
             vec2(CARD_ART * skeleton_share(index, 0), 12.0),
         );
-        painter.rect_filled(title, CornerRadius::same(4), fill);
+        painter.rect_filled(title, CornerRadius::same(theme::corner(4)), fill);
         let subtitle = Rect::from_min_size(
             pos2(art.left(), title.bottom() + 8.0),
             vec2(CARD_ART * skeleton_share(index, 1), 9.0),
         );
-        painter.rect_filled(subtitle, CornerRadius::same(4), fill);
+        painter.rect_filled(subtitle, CornerRadius::same(theme::corner(4)), fill);
     }
 }
 
@@ -3860,7 +3866,7 @@ pub fn labeled_field(
             ui.add_space(6.0);
             Frame::new()
                 .fill(palette.surface)
-                .corner_radius(CornerRadius::same(8))
+                .corner_radius(CornerRadius::same(theme::corner(8)))
                 .inner_margin(Margin::symmetric(12, 10))
                 .show(ui, |ui| {
                     text_edit(
@@ -4058,7 +4064,7 @@ pub fn copyable_text(
     let body = |ui: &mut egui::Ui, room: Option<f32>| {
         Frame::new()
             .fill(palette.surface)
-            .corner_radius(CornerRadius::same(6))
+            .corner_radius(CornerRadius::same(theme::corner(6)))
             .inner_margin(Margin::symmetric(10, 6))
             .show(ui, |ui| {
                 let label = egui::Label::new(
@@ -4870,7 +4876,7 @@ mod tests {
                         {
                             shape.stroke == Stroke::NONE
                                 && (shape.rect != rect
-                                    || shape.corner_radius == CornerRadius::same(6))
+                                    || shape.corner_radius == CornerRadius::same(theme::corner(6)))
                         }
                         _ => true,
                     }),

@@ -4,6 +4,7 @@
 use egui::{Color32, CornerRadius, Frame, Margin, Rect, Sense, Stroke, Vec2, pos2, vec2};
 
 use crate::app::App;
+use crate::app::jam::social::Tab;
 use crate::app::jam::{JamAction, JamStatus};
 use crate::i18n::{Locale, gettext, ngettext};
 use crate::jam::{MOST_MEMBERS, NAME_CHARS, REACTIONS, Reaction, Room, Rules, Song, Trouble, core};
@@ -12,11 +13,15 @@ use crate::theme::{self, Icon, Palette};
 
 use super::widgets;
 
+mod chat;
+mod friends;
+
 /// The letters of a jam's code.
 const CODE_LETTERS: usize = 8;
 const CARD_RADIUS: u8 = 10;
 const COVER: f32 = 56.0;
 const ROW: f32 = 58.0;
+const TABS: f32 = 36.0;
 const ROW_COVER: f32 = 42.0;
 const PERSON: f32 = 44.0;
 const AVATAR: f32 = 30.0;
@@ -33,23 +38,6 @@ const MOST_ALOFT: usize = 40;
 const CONFIRM_SECONDS: f64 = 4.0;
 /// How long the copy button shows that it copied.
 const COPIED_SECONDS: f64 = 2.0;
-
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-enum Tab {
-    #[default]
-    Queue,
-    People,
-}
-
-fn tab_id() -> egui::Id {
-    egui::Id::unique("jam-tab")
-}
-
-/// Shows the panel's people instead of its queue, for the demo.
-#[cfg(feature = "demo")]
-pub fn show_people(ctx: &egui::Context) {
-    ctx.data_mut(|data| data.insert_temp(tab_id(), Tab::People));
-}
 
 pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
@@ -74,7 +62,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         .show_separator_line(false)
         .frame(
             Frame::new()
-                .fill(palette.panel)
+                .fill(super::backdrop::pane(app, palette.panel))
                 .inner_margin(Margin::symmetric(12, 12)),
         );
     let response = panel.show(ui, |ui| {
@@ -108,12 +96,20 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         if let Some(room) = shown {
             footer(app, ui, room);
         }
+        if let Some(room) = shown {
+            tabs(app, ui, room);
+        }
+        let chatting = shown.is_some() && app.jam.social.tab == Tab::Chat;
+        if let Some(room) = shown.filter(|_| chatting) {
+            chat::input(app, ui, room);
+        }
         let body = ui.available_rect_before_wrap();
         crate::autoscroll::show(
             ui,
-            "jam-panel-scroll",
+            ("jam-panel-scroll", chatting),
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
+                .stick_to_bottom(chatting)
                 // Keep rows and headings clear of the scroll bar.
                 .content_margin(Margin {
                     left: 0,
@@ -124,6 +120,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             egui::Vec2b::new(false, true),
             |ui| {
                 invitation(app, ui);
+                friends::letters(app, ui);
                 match (app.jam.status, shown) {
                     (JamStatus::Out, _) => outside(app, ui),
                     (_, Some(room)) => inside(app, ui, room),
@@ -243,6 +240,8 @@ fn outside(app: &mut App, ui: &mut egui::Ui) {
     join_box(app, ui);
     ui.add_space(20.0);
     name_field(app, ui);
+    ui.add_space(20.0);
+    friends::list(app, ui, None);
 }
 
 /// The box a friend's code goes in, and its Join button.
@@ -396,32 +395,81 @@ fn inside(app: &mut App, ui: &mut egui::Ui, room: &Room) {
     }
     trouble(app, ui);
     let here = core::live(room, now).len();
-    code_card(app, ui, here <= 1, room.meta.rules.locked);
-    ui.add_space(8.0);
-    playing_card(app, ui, room, now);
-    ui.add_space(12.0);
-    let current = ui
-        .data(|data| data.get_temp::<Tab>(tab_id()))
-        .unwrap_or_default();
+    match app.jam.social.tab {
+        Tab::Queue => {
+            code_card(app, ui, here <= 1, room.meta.rules.locked);
+            ui.add_space(8.0);
+            playing_card(app, ui, room, now);
+            ui.add_space(12.0);
+            queue(app, ui, room);
+        }
+        Tab::Chat => chat::messages(app, ui, room, now),
+        Tab::People => people_list(app, ui, room, now),
+        Tab::Friends => friends::list(app, ui, Some(room)),
+    }
+}
+
+/// What to see of the jam; always in reach, above what scrolls.
+fn tabs(app: &mut App, ui: &mut egui::Ui, room: &Room) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let here = core::live(room, app.jam_now()).len();
     let people = ngettext(locale, "{count} person", "{count} people", here as u32)
         .replace("{count}", &here.to_string());
-    let picked = widgets::chips(
-        ui,
-        &palette,
-        &[
-            (Tab::Queue, &gettext(locale, "Queue")),
-            (Tab::People, &people),
-        ],
-        current,
-    );
-    if let Some(tab) = picked {
-        ui.data_mut(|data| data.insert_temp(tab_id(), tab));
+    let chat = match app.jam_unread() {
+        0 => gettext(locale, "Chat").into_owned(),
+        unread => format!("{} ({unread})", gettext(locale, "Chat")),
+    };
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), TABS), Sense::hover());
+    let round = CornerRadius::same(theme::corner(CARD_RADIUS));
+    ui.painter().rect_filled(rect, round, palette.surface);
+    // They share the width, so all four show in the narrowest panel.
+    let tabs = [
+        (Tab::Queue, gettext(locale, "Queue").into_owned()),
+        (Tab::Chat, chat),
+        (Tab::People, people),
+        (Tab::Friends, gettext(locale, "Friends").into_owned()),
+    ];
+    let width = (rect.width() - 6.0) / tabs.len() as f32;
+    for (index, (tab, name)) in tabs.into_iter().enumerate() {
+        let place = Rect::from_min_size(
+            pos2(rect.left() + 3.0 + index as f32 * width, rect.top() + 3.0),
+            vec2(width, rect.height() - 6.0),
+        );
+        let picked = app.jam.social.tab == tab;
+        let response = ui
+            .interact(place, egui::Id::unique(("jam-tab", index)), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        response
+            .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, picked, &name));
+        let ink = if picked {
+            palette.window
+        } else if response.hovered() {
+            palette.text
+        } else {
+            palette.secondary
+        };
+        if picked {
+            let round = CornerRadius::same(theme::corner(CARD_RADIUS - 3));
+            ui.painter().rect_filled(place, round, palette.text);
+        }
+        let words = crate::bidi::layout(
+            ui.painter(),
+            &name,
+            theme::medium(12.5),
+            ink,
+            width - 4.0,
+            1,
+            None,
+        );
+        ui.painter()
+            .galley(place.center() - words.size() / 2.0, words, ink);
+        theme::focus_ring(ui, &response);
+        if response.clicked() {
+            app.jam.social.tab = tab;
+        }
     }
     ui.add_space(8.0);
-    match current {
-        Tab::Queue => queue(app, ui, room),
-        Tab::People => people_list(app, ui, room, now),
-    }
 }
 
 /// The code friends type to come in, in big letters.
@@ -1011,7 +1059,22 @@ fn people_list(app: &mut App, ui: &mut egui::Ui, room: &Room, now: i64) {
     for (uid, member) in core::live(room, now) {
         let me = uid == app.jam.me;
         let host = core::is_host(room, uid);
-        if let Some(action) = person(ui, &palette, locale, uid, &member.name, me, host, manage) {
+        let known = app
+            .jam
+            .social
+            .friends
+            .as_ref()
+            .is_some_and(|friends| friends.list.contains_key(uid));
+        let ask = (!known).then(|| {
+            JamAction::Friend(crate::jam::friends::Do::Ask {
+                uid: uid.to_owned(),
+                name: member.name.clone(),
+                jam: app.jam.code.clone(),
+            })
+        });
+        if let Some(action) = person(
+            ui, &palette, locale, uid, &member.name, me, host, manage, ask,
+        ) {
             app.actions.push(Action::Jam(action));
         }
     }
@@ -1040,6 +1103,7 @@ fn person(
     me: bool,
     host: bool,
     manage: bool,
+    ask: Option<JamAction>,
 ) -> Option<JamAction> {
     let mut action = None;
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), PERSON), Sense::hover());
@@ -1053,6 +1117,25 @@ fn person(
         fastframe_ui::Avatar::new().name(name).diameter(AVATAR),
     );
     let mut right = rect.right();
+    if let Some(ask) = ask.filter(|_| !me) {
+        let cell = Rect::from_min_size(pos2(right - 30.0, cy - 15.0), Vec2::splat(30.0));
+        right = cell.left();
+        if theme::icon_button_in_cell(
+            ui,
+            egui::Id::unique("jam-befriend").with(uid),
+            cell,
+            Icon::UserPlus,
+            17.0,
+            palette.secondary,
+            palette.text,
+            false,
+            &gettext(locale, "Add {name} as a friend").replace("{name}", name),
+        )
+        .clicked()
+        {
+            action = Some(ask);
+        }
+    }
     if manage && !me {
         let cell = Rect::from_min_size(pos2(right - 30.0, cy - 15.0), Vec2::splat(30.0));
         right = cell.left() - 6.0;
@@ -1386,7 +1469,7 @@ pub(super) fn strip<R>(
 ) -> R {
     Frame::new()
         .fill(super::blend(palette.panel, tint, TINT))
-        .corner_radius(CornerRadius::same(CARD_RADIUS))
+        .corner_radius(CornerRadius::same(theme::corner(CARD_RADIUS)))
         .inner_margin(Margin::symmetric(12, 9))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -1402,14 +1485,14 @@ pub(super) fn strip<R>(
 fn card(palette: &Palette) -> Frame {
     Frame::new()
         .fill(palette.surface)
-        .corner_radius(CornerRadius::same(CARD_RADIUS))
+        .corner_radius(CornerRadius::same(theme::corner(CARD_RADIUS)))
         .inner_margin(Margin::same(12))
 }
 
 fn field_frame(palette: &Palette) -> Frame {
     Frame::new()
         .fill(palette.surface)
-        .corner_radius(CornerRadius::same(8))
+        .corner_radius(CornerRadius::same(theme::corner(8)))
         .inner_margin(Margin::symmetric(12, 8))
 }
 
@@ -1741,8 +1824,8 @@ mod tests {
         assert!(width(&ctx) <= theme::SIDE_PANEL_MIN_WIDTH + 1.0, "outside");
         for name in [LONG, "شخص له اسم طويل جدا لا ينتهي أبدا "] {
             enter(&mut app, room("me", &name.repeat(3)));
-            for tab in [Tab::Queue, Tab::People] {
-                ctx.data_mut(|data| data.insert_temp(tab_id(), tab));
+            for tab in [Tab::Queue, Tab::Chat, Tab::People, Tab::Friends] {
+                app.jam.social.tab = tab;
                 let nodes = draw(&ctx, &mut app);
                 let shown = width(&ctx);
                 assert!(
@@ -1761,7 +1844,7 @@ mod tests {
     #[test]
     fn a_guest_sees_no_host_controls() {
         let (ctx, mut app) = test_app("guest");
-        ctx.data_mut(|data| data.insert_temp(tab_id(), Tab::People));
+        app.jam.social.tab = Tab::People;
         let host_only = |nodes: &[Node]| {
             [
                 (Role::Button, "End for everyone"),
@@ -1781,7 +1864,7 @@ mod tests {
         assert!(labelled(&nodes, Role::Button, "Leave").is_some());
 
         // In the queue, a guest takes back only their own songs.
-        ctx.data_mut(|data| data.insert_temp(tab_id(), Tab::Queue));
+        app.jam.social.tab = Tab::Queue;
         let nodes = draw(&ctx, &mut app);
         assert!(labelled(&nodes, Role::Button, "Remove 1").is_some());
         assert!(labelled(&nodes, Role::Button, "Remove 2").is_none());

@@ -391,7 +391,7 @@ fn upcoming_release(
     }
     ui.painter().rect_filled(
         rect,
-        theme::RADIUS as f32,
+        theme::radius() as f32,
         if response.hovered() || response.has_focus() {
             palette.surface_hover
         } else {

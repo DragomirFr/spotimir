@@ -359,6 +359,11 @@ impl App {
                 crate::theme_draft::file_name(&draft.name, &taken)
             }
         };
+        self.wear_new_theme(file, palette, ctx);
+    }
+
+    /// Wears a theme and writes it to the themes folder as `file`.
+    pub(super) fn wear_new_theme(&mut self, file: String, palette: Palette, ctx: &egui::Context) {
         let path = self.dirs.config.join("themes").join(&file);
         self.wear_theme(
             theme::CustomTheme {
@@ -386,7 +391,7 @@ impl App {
     }
 
     /// Shows a theme exactly as it was made, with nothing laid over it.
-    fn wear_theme(&mut self, theme: theme::CustomTheme, ctx: &egui::Context) {
+    pub(super) fn wear_theme(&mut self, theme: theme::CustomTheme, ctx: &egui::Context) {
         self.settings.custom_theme = Some(theme.filename.clone());
         self.settings.custom_theme_cache = Some(theme);
         self.settings.accent = crate::settings::AccentChoice::Logo;

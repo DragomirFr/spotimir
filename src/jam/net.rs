@@ -26,8 +26,8 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use super::{
     Beacon, Command, Config, Event, GONE_MS, HEARTBEAT_MS, MOST_MEMBERS, MOST_QUEUED, Member, Meta,
-    NAME_CHARS, Play, Queued, REACTIONS, Reaction, Room, Rules, ServerMs, Song, Trouble, Uid,
-    along_key,
+    MESSAGE_UNITS, NAME_CHARS, Play, Queued, REACTIONS, Reaction, Room, Rules, Said, ServerMs, Song, Trouble, Uid,
+    along_key, friends,
 };
 
 /// How long a read or a write may take.
@@ -52,6 +52,10 @@ const DEEPEST: usize = 16;
 /// Songs one person can have in the queue: the rules can't count, so each
 /// has a place of its own under a key only its owner can write.
 const SLOTS: usize = 25;
+/// Messages one person has in the chat; the next takes the oldest's place.
+const SAID: usize = 20;
+/// Messages read at most.
+const MOST_SAID: usize = 300;
 /// A place just given away counts as taken this long, until it shows.
 const SLOT_WAIT: Duration = Duration::from_secs(10);
 /// Listeners gone for this long are cleared off this account's beacon.
@@ -159,18 +163,18 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// What the interface's thread reads.
-struct Shared {
+pub(super) struct Shared {
     events: Mutex<Vec<Event>>,
     clock: Mutex<Option<Clock>>,
     wake: Arc<dyn Fn() + Send + Sync>,
 }
 
 impl Shared {
-    fn now(&self) -> Option<ServerMs> {
+    pub(super) fn now(&self) -> Option<ServerMs> {
         lock(&self.clock).as_ref().map(Clock::now)
     }
 
-    fn event(&self, event: Event) {
+    pub(super) fn event(&self, event: Event) {
         {
             let mut events = lock(&self.events);
             // Only the newest state counts while nobody polls.
@@ -213,7 +217,7 @@ impl Clock {
 // Requests.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Fail {
+pub(super) enum Fail {
     /// The rules said no.
     Refused,
     /// It isn't what `if-match` expected.
@@ -235,8 +239,8 @@ impl From<Fail> for Trouble {
 
 /// A signed-in anonymous user.
 #[derive(Clone)]
-struct Session {
-    uid: Uid,
+pub(super) struct Session {
+    pub(super) uid: Uid,
     token: String,
     refresh: String,
     /// When to fetch a new token, a while before this one ends.
@@ -248,18 +252,18 @@ struct Reply {
     etag: Option<String>,
 }
 
-struct Api {
+pub(super) struct Api {
     config: Config,
     client: reqwest::Client,
     identity: PathBuf,
     session: tokio::sync::Mutex<Option<Session>>,
     /// Held while the clock is read, so it is read once at a time.
     syncing: tokio::sync::Mutex<()>,
-    shared: Arc<Shared>,
+    pub(super) shared: Arc<Shared>,
 }
 
 /// "Now" by the database's clock, filled in as it writes.
-fn stamp() -> Value {
+pub(super) fn stamp() -> Value {
     json!({ ".sv": "timestamp" })
 }
 
@@ -283,7 +287,7 @@ async fn read_body(mut response: reqwest::Response) -> Result<Value, Fail> {
 
 impl Api {
     /// The user, signing in or renewing the token where needed.
-    async fn session(&self) -> Result<Session, Fail> {
+    pub(super) async fn session(&self) -> Result<Session, Fail> {
         let mut session = self.session.lock().await;
         if let Some(known) = session.as_ref()
             && Instant::now() < known.until
@@ -453,25 +457,25 @@ impl Api {
         }
     }
 
-    async fn get(&self, path: &str) -> Result<Value, Fail> {
+    pub(super) async fn get(&self, path: &str) -> Result<Value, Fail> {
         let reply = self.request(Method::GET, path, None, None).await?;
         Ok(reply.body)
     }
 
-    async fn put(&self, path: &str, value: &Value) -> Result<(), Fail> {
+    pub(super) async fn put(&self, path: &str, value: &Value) -> Result<(), Fail> {
         self.request(Method::PUT, path, Some(value), None)
             .await
             .map(drop)
     }
 
     /// Writes several paths below `path` at once: all of them or none.
-    async fn patch(&self, path: &str, values: &Value) -> Result<(), Fail> {
+    pub(super) async fn patch(&self, path: &str, values: &Value) -> Result<(), Fail> {
         self.request(Method::PATCH, path, Some(values), None)
             .await
             .map(drop)
     }
 
-    async fn delete(&self, path: &str) -> Result<(), Fail> {
+    pub(super) async fn delete(&self, path: &str) -> Result<(), Fail> {
         self.request(Method::DELETE, path, None, None)
             .await
             .map(drop)
@@ -479,7 +483,7 @@ impl Api {
 
     /// Reads the database's clock several times and keeps the quickest
     /// answer: half its round trip is how far off it can be.
-    async fn sync_clock(&self, wanted: ClockWanted) -> Result<(), Fail> {
+    pub(super) async fn sync_clock(&self, wanted: ClockWanted) -> Result<(), Fail> {
         let _one = self.syncing.lock().await;
         if wanted == ClockWanted::Any && lock(&self.shared.clock).is_some() {
             return Ok(());
@@ -512,7 +516,7 @@ impl Api {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum ClockWanted {
+pub(super) enum ClockWanted {
     /// Only if it isn't known yet.
     Any,
     Fresh,
@@ -854,11 +858,11 @@ async fn listen(api: &Api, path: &str, mut flow: impl FnMut(Flow)) -> End {
 
 // Reading what others wrote.
 
-fn text(value: &Value) -> Option<String> {
+pub(super) fn text(value: &Value) -> Option<String> {
     value.as_str().map(str::to_owned)
 }
 
-fn whole(value: &Value) -> Option<i64> {
+pub(super) fn whole(value: &Value) -> Option<i64> {
     value
         .as_i64()
         .or_else(|| value.as_f64().map(|number| number as i64))
@@ -872,7 +876,7 @@ fn count(value: &Value) -> u32 {
 }
 
 /// Whether a text can be one step of a path: a uid or a key made here.
-fn is_segment(text: &str) -> bool {
+pub(super) fn is_segment(text: &str) -> bool {
     (1..=128).contains(&text.len())
         && text
             .bytes()
@@ -890,7 +894,7 @@ fn clean(text: &str) -> impl Iterator<Item = char> {
     })
 }
 
-fn clean_name(name: &str) -> String {
+pub(super) fn clean_name(name: &str) -> String {
     let name: String = clean(name).take(NAME_CHARS).collect();
     match name.trim() {
         "" => "?".into(),
@@ -899,11 +903,15 @@ fn clean_name(name: &str) -> String {
 }
 
 fn clean_text(text: &str) -> String {
+    clean_to(text, TEXT_UNITS)
+}
+
+fn clean_to(text: &str, most: usize) -> String {
     let mut units = 0;
     clean(text)
         .take_while(|letter| {
             units += letter.len_utf16();
-            units <= TEXT_UNITS
+            units <= most
         })
         .collect()
 }
@@ -999,7 +1007,7 @@ fn read_member(value: &Value) -> Option<Member> {
 }
 
 /// The children of `value` whose key can be one and that `read` accepts.
-fn children<'a, T>(
+pub(super) fn children<'a, T>(
     value: &'a Value,
     read: impl Fn(&Value) -> Option<T> + 'a,
 ) -> impl Iterator<Item = (String, T)> + 'a {
@@ -1089,6 +1097,22 @@ fn read_room(tree: &Value, me: &str) -> Room {
             MOST_MEMBERS,
             |uid, reaction| (!members.contains_key(uid), Reverse(reaction.at)),
         ),
+        chat: capped(
+            children(&tree["chat"], |said| {
+                let song = read_song(&said["song"]);
+                let text = clean_to(said["text"].as_str()?, MESSAGE_UNITS);
+                (song.is_some() || !text.is_empty()).then_some(Said {
+                    text,
+                    name: clean_name(said["name"].as_str()?),
+                    by: said["by"].as_str()?.to_owned(),
+                    at: whole(&said["at"])?,
+                    song,
+                })
+            })
+            .filter(|(key, said)| said_by(key).is_some_and(|(owner, _)| owner == said.by)),
+            MOST_SAID,
+            |_, said| Reverse(said.at),
+        ),
         banned: capped(children(&tree["banned"], yes), MOST_BANNED, |uid, _| {
             uid != me
         }),
@@ -1139,7 +1163,7 @@ pub(crate) fn normal_code(typed: &str) -> Option<String> {
     right.then_some(code)
 }
 
-fn new_code() -> String {
+pub(super) fn new_code() -> String {
     (0..CODE_LENGTH)
         .map(|_| char::from(CODE_LETTERS[rand::random_range(0..CODE_LETTERS.len())]))
         .collect()
@@ -1149,6 +1173,24 @@ fn new_code() -> String {
 /// added together sort as they were added.
 fn slot_key(uid: &str, slot: usize) -> String {
     format!("{uid}_{slot:02}")
+}
+
+/// Whose message the place `key` in the chat holds, and which of theirs.
+fn said_by(key: &str) -> Option<(&str, usize)> {
+    let owner = slot_owner(key)?;
+    let slot = key[owner.len() + 1..].parse().ok()?;
+    (slot < SAID).then_some((owner, slot))
+}
+
+/// The place for my next message: after my newest, where my oldest is.
+fn next_said(chat: &BTreeMap<String, Said>, me: &str) -> usize {
+    chat.iter()
+        .filter_map(|(key, said)| {
+            let (owner, slot) = said_by(key)?;
+            (owner == me).then_some((said.at, slot))
+        })
+        .max()
+        .map_or(0, |(_, slot)| (slot + 1) % SAID)
 }
 
 /// Who the place `key` in the queue belongs to; `None` when it is none.
@@ -1481,6 +1523,8 @@ struct Jam {
     /// The room has arrived.
     known: bool,
     slots: Slots,
+    /// The place in the chat for the next message, once one was said.
+    next_said: Option<usize>,
     /// The last heartbeat that arrived, by both clocks: one of them may stand
     /// still while the computer sleeps.
     beat: (Instant, SystemTime),
@@ -1568,6 +1612,8 @@ struct Net {
     listeners: Vec<String>,
     /// The streams whose tree changed since it was last read.
     changed: BTreeSet<Source>,
+    /// Looks after friends.
+    social: Option<(UnboundedSender<friends::Do>, Task)>,
     /// Runs while there is something to keep time for.
     clock: Option<Task>,
 }
@@ -1588,6 +1634,7 @@ impl Net {
             down: BTreeSet::new(),
             listeners: Vec::new(),
             changed: BTreeSet::new(),
+            social: None,
             clock: None,
         }
     }
@@ -1768,6 +1815,18 @@ impl Net {
             }
             Command::Broadcast(cast) => self.broadcast(cast),
             Command::Follow(follow) => self.start_follow(follow),
+            Command::Social(true) if self.social.is_none() => {
+                let (tx, rx) = unbounded_channel();
+                let task = tokio::spawn(friends::run(self.api.clone(), rx));
+                self.social = Some((tx, Task(task)));
+            }
+            Command::Social(true) => {}
+            Command::Social(false) => self.social = None,
+            Command::Friend(wish) => {
+                if let Some((social, _)) = &self.social {
+                    let _ = social.send(wish);
+                }
+            }
             command => match &mut self.jam {
                 Some(jam) if jam.known => self.jam_command(command),
                 Some(jam) => jam.held.push(command),
@@ -1847,11 +1906,36 @@ impl Net {
                     json!({ "emoji": emoji, "by": me, "at": stamp() }),
                 )]
             }),
+            Command::Say { text, song } => {
+                let text = clean_to(&text, MESSAGE_UNITS);
+                let song = song.as_ref().and_then(clean_song);
+                if text.is_empty() && song.is_none() {
+                    return;
+                }
+                let slot = jam
+                    .next_said
+                    .unwrap_or_else(|| next_said(&jam.room.chat, &me));
+                jam.next_said = Some((slot + 1) % SAID);
+                let mut said = json!({
+                    "text": text, "name": jam.name, "by": me, "at": stamp(),
+                });
+                if let Some(song) = song {
+                    said["song"] = json!(song);
+                }
+                Some(vec![(format!("chat/{}", slot_key(&me, slot)), said)])
+            }
+            Command::Unsay(place) => {
+                key(place).map(|place| vec![(format!("chat/{place}"), Value::Null)])
+            }
+            // What they said goes with them.
             Command::Kick(uid) => key(uid).filter(|uid| *uid != me).map(|uid| {
-                vec![
-                    (format!("members/{uid}"), Value::Null),
-                    (format!("banned/{uid}"), true.into()),
-                ]
+                let said = jam.room.chat.iter().filter(|(_, said)| said.by == uid);
+                said.map(|(place, _)| (format!("chat/{place}"), Value::Null))
+                    .chain([
+                        (format!("members/{uid}"), Value::Null),
+                        (format!("banned/{uid}"), true.into()),
+                    ])
+                    .collect()
             }),
             Command::SetRules(rules) => Some(vec![("meta/rules".into(), json!(rules))]),
             Command::MakeHost(uid) => key(uid).map(|uid| vec![("meta/host".into(), uid.into())]),
@@ -1900,6 +1984,8 @@ impl Net {
             | Command::Leave
             | Command::SetPlay(_)
             | Command::Broadcast(_)
+            | Command::Social(_)
+            | Command::Friend(_)
             | Command::Follow(_) => return,
         };
         match changes {
@@ -2021,6 +2107,7 @@ impl Net {
             room: Room::default(),
             known: false,
             slots: Slots::default(),
+            next_said: None,
             beat: (Instant::now(), SystemTime::now()),
             ending: false,
             rejoining: false,

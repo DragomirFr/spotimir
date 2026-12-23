@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 pub mod artist;
+mod backdrop;
 pub mod collection;
 pub mod desktop_lyrics;
 pub(crate) mod devices;
@@ -19,6 +20,7 @@ pub mod new_releases;
 pub mod player_bar;
 mod prerelease;
 pub mod queue;
+pub mod pulse;
 pub mod radio;
 pub mod screensaver;
 pub mod search;
@@ -29,8 +31,10 @@ pub mod skin_cards;
 mod soloist;
 mod stats;
 mod theme_editor;
+mod theme_gallery;
 pub mod topbar;
 mod update;
+mod vis_styles;
 pub mod widgets;
 pub mod winamp;
 
@@ -89,6 +93,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         fastframe_titlebar::resize(ui);
         return;
     }
+    if app.pulse.open {
+        pulse::show(app, ui);
+        devices::popup(app, ctx);
+        dialogs::show(app, ctx);
+        toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
+        return;
+    }
+    if let Some(shape) = app.pulse.rest() {
+        ui.painter().add(shape);
+    }
     #[cfg(feature = "milkdrop")]
     if app.immersive() {
         if lyrics::immersive(app, ui) {
@@ -111,6 +125,12 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ),
             ),
         );
+    }
+    // Full screen lyrics have a background of their own.
+    if app.lyrics_fullscreen.is_none() {
+        backdrop::paint(app, ui);
+    } else {
+        app.backdrop = false;
     }
     player_bar::show(app, ui);
     if app.lyrics_fullscreen.is_some() {
@@ -344,7 +364,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let tint = page_tint(app);
     egui::CentralPanel::default()
-        .frame(Frame::new().fill(palette.window))
+        .frame(Frame::new().fill(backdrop::page(app)))
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let page = app.page().clone();
@@ -364,10 +384,10 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 if app.album_pages.get(id).is_some_and(|page| page.prerelease.is_some()));
             // Countdown pages own their hero gradient. The generic artwork wash
             // otherwise leaves an unrelated color band behind the search bar.
-            if app.settings.cover_background {
-                lyrics::page_backdrop(app, ui, rect);
-            }
-            if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
+            // Over a background it would only hide it.
+            if !countdown
+                && !app.backdrop
+                && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
                 widgets::paint_vertical_gradient(ui, header_rect(rect, scrolled), top, bottom);
             }
             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
@@ -535,7 +555,7 @@ fn banner(
         })
         .fill(palette.surface)
         .stroke(Stroke::new(1.0, palette.outline))
-        .corner_radius(CornerRadius::same(theme::RADIUS))
+        .corner_radius(CornerRadius::same(theme::radius()))
         .inner_margin(Margin {
             left: 16,
             right: 6,
@@ -775,7 +795,7 @@ fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 Frame::new()
                     .fill(palette.overlay)
                     .stroke(Stroke::new(1.0, palette.outline))
-                    .corner_radius(CornerRadius::same(theme::RADIUS))
+                    .corner_radius(CornerRadius::same(theme::radius()))
                     .inner_margin(Margin::symmetric(14, 10))
                     .shadow(egui::epaint::Shadow {
                         offset: [0, 4],

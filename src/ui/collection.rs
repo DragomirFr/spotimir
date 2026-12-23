@@ -1040,7 +1040,7 @@ impl fastframe_ui::TableStyle for SongTableStyle {
             return;
         };
         row.painter()
-            .rect_filled(row.row_rect, egui::CornerRadius::same(6), fill);
+            .rect_filled(row.row_rect, egui::CornerRadius::same(theme::corner(6)), fill);
     }
 
     fn paint_header(&self, header: &fastframe_ui::TableHeaderConfiguration<'_>) {

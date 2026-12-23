@@ -138,7 +138,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         .show_separator_line(false)
         .frame(
             Frame::new()
-                .fill(palette.panel)
+                .fill(super::backdrop::pane(app, palette.panel))
                 .inner_margin(Margin::symmetric(12, 12)),
         );
     let response = panel.show(ui, |ui| {
@@ -780,8 +780,7 @@ fn translate_url(lyrics: &crate::lyrics::Lyrics, language: &str) -> String {
 
 /// The playing song's blurred cover behind a page, faint enough that the
 /// page reads over it.
-pub(super) fn page_backdrop(app: &mut App, ui: &egui::Ui, rect: Rect) {
-    let strength = if app.palette.dark { 0.34 } else { 0.22 };
+pub(super) fn page_backdrop(app: &mut App, ui: &egui::Ui, rect: Rect, strength: f32) {
     let art = app
         .now_playing()
         .and_then(|now| preferred_backdrop_art(now.art_small, now.art_url));
@@ -923,6 +922,25 @@ pub(super) fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     if milkdrop_backdrop(app, ui, rect) {
         return;
     }
+    if app.settings.pulse.behind_lyrics
+        && app.lyrics_fullscreen.is_some()
+        && app.visualizers_available()
+        && let Some(shape) = app.pulse_shape(ui.ctx(), rect, 0.42)
+    {
+        let painter = ui.painter().with_clip_rect(rect);
+        painter.rect_filled(rect, 0.0, Color32::BLACK);
+        painter.add(shape);
+        // Darker downwards, as the art is, for the words and the controls.
+        painter.add(widgets::vertical_gradient(
+            rect,
+            Color32::from_black_alpha(60),
+            Color32::from_black_alpha(130),
+        ));
+        if app.now_playing().is_some_and(|now| now.playing) {
+            theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
+        }
+        return;
+    }
     let art = app
         .now_playing()
         .and_then(|now| preferred_backdrop_art(now.art_small, now.art_url));
@@ -996,7 +1014,7 @@ fn shaded_image(
     egui::Shape::mesh(mesh)
 }
 
-fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
+pub(super) fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
     let ratio = (view.x / view.y.max(1.0)) / (image.x / image.y.max(1.0));
     let size = if ratio > 1.0 {
         vec2(1.0, 1.0 / ratio)

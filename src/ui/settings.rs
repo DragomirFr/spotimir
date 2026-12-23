@@ -13,6 +13,7 @@ use crate::winamp::SkinKind;
 use super::widgets;
 
 mod extras;
+mod looks;
 
 const PLAYBACK_DIRTY_ID: &str = "playback-settings-dirty";
 pub(crate) const PERSONAL_APP_FOCUS_ID: &str = "focus-personal-app-setup";
@@ -78,7 +79,7 @@ fn eq_preset_controls(app: &mut App, ui: &mut egui::Ui, current: Option<&str>) {
         ui.spacing_mut().item_spacing = Vec2::splat(8.0);
         let field = Frame::new()
             .fill(palette.surface)
-            .corner_radius(CornerRadius::same(6))
+            .corner_radius(CornerRadius::same(theme::corner(6)))
             .inner_margin(Margin::symmetric(10, 6))
             .show(ui, |ui| {
                 widgets::text_edit(
@@ -505,7 +506,7 @@ fn section(
                 .gamma_multiply(if palette.dark { 0.7 } else { 1.0 }),
         )
         .stroke(Stroke::new(1.0, palette.outline))
-        .corner_radius(CornerRadius::same(theme::RADIUS + 2))
+        .corner_radius(CornerRadius::same(theme::radius() + 2))
         // Every row leaves 10 points below itself for the next one, so the
         // bottom margin is that much less than the top one (#1037).
         .inner_margin(Margin {
@@ -777,7 +778,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             filtered_row(ui, &palette, &needle, &account, &account_rows[0], |ui| {
                 let response = Frame::new()
                     .fill(palette.surface)
-                    .corner_radius(CornerRadius::same(6))
+                    .corner_radius(CornerRadius::same(theme::corner(6)))
                     .inner_margin(Margin::symmetric(10, 6))
                     .show(ui, |ui| {
                         widgets::text_edit(
@@ -1010,7 +1011,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             filtered_row(ui, &palette, &needle, &playback, &playback_rows[1], |ui| {
                 let response = Frame::new()
                     .fill(palette.surface)
-                    .corner_radius(CornerRadius::same(6))
+                    .corner_radius(CornerRadius::same(theme::corner(6)))
                     .inner_margin(Margin::symmetric(10, 6))
                     .show(ui, |ui| {
                         widgets::text_edit(
@@ -1686,15 +1687,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 &appearance_rows[8],
                 |ui| {
                     use crate::settings::PlayerBarVis;
-                    let choices = [
-                        (PlayerBarVis::Off, gettext(locale, "Off")),
-                        (PlayerBarVis::Spectrum, gettext(locale, "Spectrum")),
-                        (PlayerBarVis::Waveform, gettext(locale, "Waveform")),
-                        (PlayerBarVis::Mirror, gettext(locale, "Mirrored bars")),
-                        (PlayerBarVis::Blocks, gettext(locale, "Blocks")),
-                        (PlayerBarVis::Hills, gettext(locale, "Hills")),
-                        (PlayerBarVis::Dots, gettext(locale, "Dots")),
-                    ];
+                    let choices =
+                        PlayerBarVis::ALL.map(|(mode, name)| (mode, gettext(locale, name)));
                     let selected = choices
                         .iter()
                         .find(|(mode, _)| *mode == app.settings.player_bar_vis)
@@ -1864,6 +1858,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         });
     }
 
+    if looks::show(app, ui, &needle, &mut changed) {
+        any_visible = true;
+    }
     let proxy = gettext(locale, "Proxy");
     let proxy_rows = [RowText::new(
         gettext(locale, "Mode, host, port, username and password"),
@@ -3084,7 +3081,7 @@ fn eq_curve(ui: &mut egui::Ui, palette: &Palette, settings: &crate::eq::EqSettin
     let width = ui.available_width().min(720.0);
     let (rect, _) = ui.allocate_exact_size(vec2(width, 120.0), egui::Sense::hover());
     let painter = ui.painter();
-    painter.rect_filled(rect, theme::RADIUS as f32, palette.surface);
+    painter.rect_filled(rect, theme::radius() as f32, palette.surface);
     let plot = rect.shrink2(vec2(10.0, 12.0));
     let (low, high) = (20f32.log10(), 20_000f32.log10());
     let x_of = |hz: f32| plot.left() + (hz.log10() - low) / (high - low) * plot.width();

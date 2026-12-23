@@ -16,13 +16,6 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
     let online = crate::jam::Config::load().is_some() || app.offline;
     let rows = [
         RowText::new(
-            gettext(locale, "Cover background"),
-            gettext(
-                locale,
-                "Show the playing song's blurred cover behind every page.",
-            ),
-        ),
-        RowText::new(
             gettext(locale, "Shortcuts in other apps"),
             format!("{shortcuts}."),
         )
@@ -116,19 +109,29 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
             ),
         )
         .when(online),
+        RowText::new(
+            gettext(locale, "Friends"),
+            gettext(
+                locale,
+                "Keep a list of the people you listen with, in the Jam panel. When this is off they see you as away, and their invitations wait.",
+            ),
+        )
+        .when(online && app.settings.jam),
+        RowText::new(
+            gettext(locale, "Show friends when I'm here"),
+            gettext(
+                locale,
+                "They see that Spotimir is open and can join the Jam you're in, unless it's locked.",
+            ),
+        )
+        .when(online && app.settings.jam && app.settings.jam_friends),
     ];
     if !section_matches(needle, &title, &rows) {
         return false;
     }
     section(ui, &palette, &title, |ui| {
-        filtered_row(ui, &palette, needle, &title, &rows[0], |ui| {
-            let label = rows[0].title.clone();
-            if widgets::switch(ui, &palette, &label, &mut app.settings.cover_background).changed() {
-                *changed = true;
-            }
-        });
-        filtered_row(ui, &palette, needle, &title, &rows[5], |ui| {
-            let label = rows[5].title.clone();
+        filtered_row(ui, &palette, needle, &title, &rows[4], |ui| {
+            let label = rows[4].title.clone();
             if widgets::switch(ui, &palette, &label, &mut app.settings.desktop_lyrics).changed() {
                 // Turned on again, it starts back at the foot of the screen,
                 // so it can't be lost on a display that is gone.
@@ -136,8 +139,8 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
                 *changed = true;
             }
         });
-        filtered_row(ui, &palette, needle, &title, &rows[6], |ui| {
-            let label = rows[6].title.clone();
+        filtered_row(ui, &palette, needle, &title, &rows[5], |ui| {
+            let label = rows[5].title.clone();
             if widgets::switch(
                 ui,
                 &palette,
@@ -150,35 +153,45 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
             }
         });
         if cfg!(windows) {
-            filtered_row(ui, &palette, needle, &title, &rows[7], |ui| {
+            filtered_row(ui, &palette, needle, &title, &rows[6], |ui| {
                 *changed |= screensaver_controls(app, ui);
             });
         }
-        filtered_row(ui, &palette, needle, &title, &rows[8], |ui| {
-            let label = rows[8].title.clone();
+        filtered_row(ui, &palette, needle, &title, &rows[7], |ui| {
+            let label = rows[7].title.clone();
             *changed |= widgets::switch(ui, &palette, &label, &mut app.settings.jam).changed();
         });
-        filtered_row(ui, &palette, needle, &title, &rows[9], |ui| {
+        filtered_row(ui, &palette, needle, &title, &rows[8], |ui| {
             crate::ui::jam::name_edit(app, ui, "settings-jam-name", 180.0);
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[9], |ui| {
+            let label = rows[9].title.clone();
+            *changed |=
+                widgets::switch(ui, &palette, &label, &mut app.settings.discord_join).changed();
         });
         filtered_row(ui, &palette, needle, &title, &rows[10], |ui| {
             let label = rows[10].title.clone();
             *changed |=
-                widgets::switch(ui, &palette, &label, &mut app.settings.discord_join).changed();
+                widgets::switch(ui, &palette, &label, &mut app.settings.listen_along).changed();
         });
         filtered_row(ui, &palette, needle, &title, &rows[11], |ui| {
             let label = rows[11].title.clone();
             *changed |=
-                widgets::switch(ui, &palette, &label, &mut app.settings.listen_along).changed();
+                widgets::switch(ui, &palette, &label, &mut app.settings.share_listening).changed();
         });
         filtered_row(ui, &palette, needle, &title, &rows[12], |ui| {
             let label = rows[12].title.clone();
             *changed |=
-                widgets::switch(ui, &palette, &label, &mut app.settings.share_listening).changed();
+                widgets::switch(ui, &palette, &label, &mut app.settings.jam_friends).changed();
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[13], |ui| {
+            let label = rows[13].title.clone();
+            *changed |=
+                widgets::switch(ui, &palette, &label, &mut app.settings.friends_see_me).changed();
         });
         if cfg!(windows) {
-            filtered_row(ui, &palette, needle, &title, &rows[1], |ui| {
-                let label = rows[1].title.clone();
+            filtered_row(ui, &palette, needle, &title, &rows[0], |ui| {
+                let label = rows[0].title.clone();
                 if widgets::switch(ui, &palette, &label, &mut app.settings.global_shortcuts)
                     .changed()
                 {
@@ -187,8 +200,8 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
             });
         }
         if crate::discord::APPLICATION_ID.is_some() {
-            filtered_row(ui, &palette, needle, &title, &rows[2], |ui| {
-                let label = rows[2].title.clone();
+            filtered_row(ui, &palette, needle, &title, &rows[1], |ui| {
+                let label = rows[1].title.clone();
                 if widgets::switch(ui, &palette, &label, &mut app.settings.discord_status).changed()
                 {
                     *changed = true;
@@ -196,11 +209,11 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
             });
         }
         if crate::lastfm::available() {
-            filtered_row(ui, &palette, needle, &title, &rows[3], |ui| {
+            filtered_row(ui, &palette, needle, &title, &rows[2], |ui| {
                 lastfm_controls(app, ui, changed);
             });
         }
-        filtered_row_sized(ui, &palette, needle, &title, &rows[4], 330.0, |ui| {
+        filtered_row_sized(ui, &palette, needle, &title, &rows[3], 330.0, |ui| {
             if alarm_controls(app, ui) {
                 *changed = true;
             }

@@ -37,7 +37,15 @@ Spotify name and logo are trademarks of Spotify AB.
   can be installed side by side.
 - **Desktop lyrics** in Spotimir extras: the sung line in a see-through window
   over your other apps.
-- Four more player bar visualizers: mirrored bars, blocks, hills and dots.
+- Twelve more player bar visualizers, from mirrored bars and neon lines to a
+  piano, rain and a city skyline, in the cover's colours or ones you pick.
+- **Pulse** (press G): a visualizer that finds the song's beat, tempo and drops
+  and moves with them. Fourteen scenes drawn on the graphics card change on the
+  first beat of a bar. It can also play behind the app, behind full screen
+  lyrics or as the screensaver. It follows music that plays on this computer.
+- **Thirty ready-made themes** and more to make your own: round or square
+  corners, your own picture behind see-through panels, which player bar buttons
+  show, what Home says and more, in Settings > Make it yours.
 - **Lyrics timing:** the minus and plus in the lyrics views move a song's
   lyrics when they run early or late, and Spotimir remembers it per song.
 - **Your own themes and font** in Settings > Appearance: pick six colours in
@@ -48,7 +56,9 @@ Spotify name and logo are trademarks of Spotify AB.
 - **Jam:** start one, send friends the link or the code, and everybody hears the same song
   at the same moment, each from their own Spotimir and Premium account. Play
   a playlist or an album together, or add songs to a shared queue, vote them
-  up, vote to skip, react, and pass the host's controls on. With Discord status on, friends can join from there.
+  up, vote to skip, react, chat, and pass the host's controls on. With Discord status on, friends can join from there.
+- **Friends:** keep the people you listen with, by friend code or from a Jam.
+  See who is here, and ask them into a Jam or join theirs with one click.
 - **Listen along** beside a friend in Listening activity plays what they play.
   It is closest when they let others listen along in Spotimir extras (off
   until switched on); otherwise it follows Spotify's own listening activity,
@@ -59,15 +69,19 @@ Spotify name and logo are trademarks of Spotify AB.
 ## What Jam and Listen along share
 
 Both go through a Firebase Realtime Database that belongs to this project.
-Nothing is sent until you start or join a Jam, listen along to somebody, or
-let others listen along to you. No Spotify sign-in, password or email is ever
+Nothing is sent until you start or join a Jam, add a friend, listen along to
+somebody, or let others listen along to you. No Spotify sign-in, password or email is ever
 sent, and no audio.
 
-- **In a Jam:** the name you chose, the songs played and queued, votes and
-  reactions. Anybody who joins with the link or code can see them. A Jam is deleted
+- **In a Jam:** the name you chose, the songs played and queued, votes,
+  reactions and the last messages of the chat. Anybody who joins with the link or code can see them. A Jam is deleted
   when it ends, or can be a day after its host was last seen if it was cut off.
   A Jam's link opens a page on dragomir.xyz that hands the code to Spotimir;
   the code stays in the browser and isn't sent to the site.
+- **With friends:** the name you chose, your list of friends (which only you
+  can read), and requests and invitations until they are answered. While
+  Spotimir is open your friends see that, and the Jam you are in unless it is
+  locked; a switch under the list of friends turns that off.
 - **When others may listen along to you:** the song you play and its position,
   under a scrambled form of your Spotify user name. Anybody who knows that
   user name can follow it, so switch it on only if you don't mind that.

@@ -124,7 +124,7 @@ async function jam(rules = RULES) {
 const age = (code, who, ms) => admin(`jams/${code}/members/${who.uid}/seen`, Date.now() - ms);
 
 // Nothing by default.
-for (const path of ['', 'jams', 'along', 'listening', 'hosts', 'clock', 'other']) {
+for (const path of ['', 'jams', 'along', 'listening', 'hosts', 'clock', 'friends', 'blocked', 'inbox', 'presence', 'friend_codes', 'friend_code_of', 'other']) {
   await refused(`reading /${path}`, stranger, 'GET', path);
   await refused(`writing /${path}`, stranger, 'PUT', path || 'x', { a: 1 });
 }
@@ -567,6 +567,123 @@ await refused('listing jams by key', stranger, 'GET', 'jams');
   await refused('reading another clock', host, 'GET', `clock/${guest.uid}`);
   await refused('a made-up time', host, 'PUT', `clock/${host.uid}`, 5);
   await refused('storing something', host, 'PUT', `clock/${host.uid}`, 'hello');
+}
+
+// Chat.
+{
+  const said = (who, more = {}) => ({ text: 'Hello', name: 'A', by: who.uid, at: NOW, ...more });
+  const code = await jam();
+  const chat = `jams/${code}/chat`;
+  const at = (who, number = 0) => `${chat}/${slot(who, number)}`;
+  await allowed('a message', guest, 'PUT', at(guest), said(guest));
+  await allowed('the next in its place', guest, 'PUT', at(guest), said(guest, { text: '👋🏽' }));
+  await allowed('a song without words', guest, 'PUT', at(guest, 19), said(guest, { text: '', song: song() }));
+  await refused('nothing at all', guest, 'PUT', at(guest, 1), said(guest, { text: '' }));
+  await refused('a place too many', guest, 'PUT', at(guest, 20), said(guest));
+  await refused('a long one', guest, 'PUT', at(guest, 1), said(guest, { text: 'a'.repeat(501) }));
+  await refused('a number', guest, 'PUT', at(guest, 1), said(guest, { text: 5 }));
+  await refused('a made-up time', guest, 'PUT', at(guest, 1), said(guest, { at: 5 }));
+  await refused('more than a message has', guest, 'PUT', at(guest, 1), said(guest, { x: 1 }));
+  await refused('a song from elsewhere', guest, 'PUT', at(guest, 1), said(guest, { song: song({ uri: 'https://x' }) }));
+  await refused('as somebody else', guest, 'PUT', at(guest, 1), said(friend));
+  await refused("in somebody else's place", guest, 'PUT', at(friend), said(guest));
+  await refused("over somebody else's", host, 'PUT', at(guest), said(host));
+  await refused('from outside', stranger, 'PUT', at(stranger), said(stranger));
+  await refused('reading from outside', stranger, 'GET', chat);
+  await refused("taking away another's", friend, 'DELETE', at(guest));
+  await refused('taking away everything', host, 'DELETE', chat);
+  await allowed('taking away your own', guest, 'DELETE', at(guest, 19));
+  await allowed('the host taking one away', host, 'DELETE', at(guest));
+  await allowed('removing someone', host, 'PATCH', `jams/${code}`, {
+    [`members/${guest.uid}`]: null, [`banned/${guest.uid}`]: true, [`chat/${slot(guest)}`]: null,
+  });
+  await refused('from someone removed', guest, 'PUT', at(guest), said(guest));
+  await free(host);
+  const stuffed = { ...newJam(host), chat: { [slot(host)]: said(host) } };
+  await refused('a jam that starts with chat', host, 'PATCH', '', creation(newCode(), stuffed, host));
+}
+
+// Friends.
+{
+  const [ann, ben, cat] = await Promise.all([1, 2, 3].map(signUp));
+  const known = (name = 'A') => ({ name, since: NOW });
+  const letter = (kind, more = {}) => ({ kind, name: 'A', at: NOW, ...more });
+  const box = (to, from) => `inbox/${to.uid}/${from.uid}`;
+  const pair = (who, code) => ({ [`friend_codes/${code}`]: who.uid, [`friend_code_of/${who.uid}`]: code });
+
+  // Codes: one each.
+  const code = newCode();
+  await refused('a code nobody knows whose', ben, 'PUT', `friend_codes/${code}`, ben.uid);
+  await refused('a code without itself', ben, 'PUT', `friend_code_of/${ben.uid}`, code);
+  await allowed('a friend code', ben, 'PATCH', '', pair(ben, code));
+  await refused('a code that is taken', ann, 'PATCH', '', pair(ann, code));
+  await refused('a second one', ben, 'PATCH', '', pair(ben, newCode()));
+  await refused("a code for someone else", ann, 'PATCH', '', pair(ben, newCode()));
+  const looked = await allowed('looking one up', ann, 'GET', `friend_codes/${code}`);
+  check('it says whose', looked === ben.uid, looked);
+  await refused('listing them', ann, 'GET', 'friend_codes');
+  await refused("whose code is whose", ann, 'GET', `friend_code_of/${ben.uid}`);
+  await refused('taking away only the code', ben, 'DELETE', `friend_codes/${code}`);
+  await refused("taking away another's", ann, 'DELETE', `friend_codes/${code}`);
+
+  // Asking.
+  await refused('asking out of the blue', ann, 'PUT', box(ben, ann), letter('request'));
+  await refused('with a wrong code', ann, 'PUT', box(ben, ann), letter('request', { via: newCode() }));
+  await refused("with another's code", ann, 'PUT', box(cat, ann), letter('request', { via: code }));
+  await refused('as someone else', ann, 'PUT', box(ben, cat), letter('request', { via: code }));
+  await refused('an unknown kind', ann, 'PUT', box(ben, ann), letter('hello', { via: code }));
+  await refused('more than a letter has', ann, 'PUT', box(ben, ann), letter('request', { via: code, x: 1 }));
+  await refused('an old letter', ann, 'PUT', box(ben, ann), letter('request', { via: code, at: 5 }));
+  await allowed('with the code', ann, 'PUT', box(ben, ann), letter('request', { via: code }));
+  await refused("reading another's letters", ann, 'GET', `inbox/${ben.uid}`);
+  await allowed('reading your own', ben, 'GET', `inbox/${ben.uid}`);
+  await refused('accepting without having been asked', ben, 'PUT', box(ann, ben), letter('accept'));
+  await allowed('listing a friend', ann, 'PUT', `friends/${ann.uid}/${ben.uid}`, known());
+  await refused("listing yourself on another's", ann, 'PUT', `friends/${ben.uid}/${ann.uid}`, known());
+  await refused('yourself', ann, 'PUT', `friends/${ann.uid}/${ann.uid}`, known());
+  await refused('a made-up friendship', ann, 'PUT', `friends/${ann.uid}/${cat.uid}`, { name: 'C', since: 5 });
+  await allowed('accepting', ben, 'PUT', box(ann, ben), letter('accept'));
+  await allowed('clearing a letter', ben, 'DELETE', box(ben, ann));
+
+  // Inviting: only whoever has you on their list, and only to where you are.
+  const jamCode = await jam();
+  await allowed('ann joins', ann, 'PUT', `jams/${jamCode}/members/${ann.uid}`, person('Ann'));
+  await refused('inviting before they agreed', ann, 'PUT', box(ben, ann), letter('invite', { code: jamCode }));
+  await allowed('ben lists ann', ben, 'PUT', `friends/${ben.uid}/${ann.uid}`, known());
+  await allowed('inviting', ann, 'PUT', box(ben, ann), letter('invite', { code: jamCode }));
+  await refused('inviting to a jam you are not in', ben, 'PUT', box(ann, ben), letter('invite', { code: jamCode }));
+  await refused('inviting to nothing', ann, 'PUT', box(ben, ann), letter('invite'));
+  await refused('a stranger inviting', cat, 'PUT', box(ben, cat), letter('invite', { code: jamCode }));
+  await allowed('taking it back', ann, 'DELETE', box(ben, ann));
+
+  // Whoever is in the same jam can ask too.
+  await refused('by a jam only one is in', cat, 'PUT', box(ann, cat), letter('request', { via: jamCode }));
+  await allowed('cat joins', cat, 'PUT', `jams/${jamCode}/members/${cat.uid}`, person('Cat'));
+  await allowed('by the jam both are in', cat, 'PUT', box(ann, cat), letter('request', { via: jamCode }));
+
+  // Who is here is for friends.
+  await refused('here in a jam you are not in', ben, 'PUT', `presence/${ben.uid}`, { name: 'B', seen: NOW, code: jamCode });
+  await allowed('here', ann, 'PUT', `presence/${ann.uid}`, { name: 'A', seen: NOW, code: jamCode });
+  await refused('here some other time', ann, 'PUT', `presence/${ann.uid}`, { name: 'A', seen: 5 });
+  await refused('here for another', ann, 'PUT', `presence/${ben.uid}`, { name: 'A', seen: NOW });
+  await allowed('a friend looks', ben, 'GET', `presence/${ann.uid}`);
+  await refused('a stranger looks', cat, 'GET', `presence/${ann.uid}`);
+  await allowed('whether they have you', ann, 'GET', `friends/${ben.uid}/${ann.uid}`);
+  await refused('whom else they have', cat, 'GET', `friends/${ben.uid}/${ann.uid}`);
+  await refused("another's list", ann, 'GET', `friends/${ben.uid}`);
+
+  // Letting go.
+  await allowed('taking a friend off', ann, 'DELETE', `friends/${ann.uid}/${ben.uid}`);
+  await refused('they look again', ben, 'GET', `presence/${ann.uid}`);
+  await allowed('blocking', ben, 'PATCH', '', {
+    [`blocked/${ben.uid}/${ann.uid}`]: true, [`friends/${ben.uid}/${ann.uid}`]: null,
+  });
+  await refused('asking once blocked', ann, 'PUT', box(ben, ann), letter('request', { via: code }));
+  await refused('whether you are blocked', ann, 'GET', `blocked/${ben.uid}`);
+  await refused('blocking for another', ann, 'PUT', `blocked/${ben.uid}/${cat.uid}`, true);
+  const next = newCode();
+  await allowed('a new code for the old', ben, 'PATCH', '', { ...pair(ben, next), [`friend_codes/${code}`]: null });
+  await allowed('no code at all', ben, 'PATCH', '', { [`friend_codes/${next}`]: null, [`friend_code_of/${ben.uid}`]: null });
 }
 
 console.log(`${passed} passed, ${failed} failed`);

@@ -37,6 +37,19 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             });
         });
     }
+    if matches!(dialog, Dialog::ThemeGallery) {
+        // The app changes behind it as themes are tried on.
+        builder = builder
+            .width(super::theme_gallery::WIDTH + 48.0)
+            .overlay(false)
+            .footer(|ui| {
+                buttons(ui, |ui| {
+                    if theme::pill_button(ui, &palette, &gettext(locale, "Done"), true).clicked() {
+                        done.set(true);
+                    }
+                });
+            });
+    }
     if matches!(dialog, Dialog::ThemeEditor) {
         // Nothing dims the app: its colours are what is being made.
         builder = builder.overlay(false).footer(|ui| {
@@ -63,7 +76,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         });
     }
     let response = builder.show(ctx, &mut open, |ui| {
-            ui.set_width(if matches!(dialog, Dialog::Stats) { 520.0 } else { 420.0 });
+            ui.set_width(match dialog {
+                Dialog::Stats => 520.0,
+                Dialog::ThemeGallery => super::theme_gallery::WIDTH,
+                _ => 420.0,
+            });
             match dialog {
                 // Drawn by cover_art above.
                 Dialog::CoverArt { .. } => {}
@@ -222,6 +239,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 }
                 Dialog::Stats => super::stats::body(app, ui),
                 Dialog::ThemeEditor => super::theme_editor::body(app, ui),
+                Dialog::ThemeGallery => super::theme_gallery::body(app, ui),
                 Dialog::PremiumNeeded => {
                     theme::text(
                         ui,
@@ -349,7 +367,7 @@ fn text_field(
 ) -> egui::Response {
     let response = Frame::new()
         .fill(palette.surface)
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(CornerRadius::same(theme::corner(6)))
         .inner_margin(Margin::symmetric(12, 8))
         .show(ui, |ui| {
             super::widgets::text_edit(
@@ -570,7 +588,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
             );
             Frame::new()
                 .fill(palette.surface)
-                .corner_radius(CornerRadius::same(6))
+                .corner_radius(CornerRadius::same(theme::corner(6)))
                 .inner_margin(Margin::symmetric(12, 8))
                 .show(ui, |ui| {
                     super::widgets::text_edit(

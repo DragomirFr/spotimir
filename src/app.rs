@@ -788,6 +788,13 @@ pub struct App {
     /// The song the Discord status shows, and the jam with how many are in it.
     discord_shown: Option<(String, Option<(String, u32)>)>,
     pub softened_covers: crate::images::SoftenedCovers,
+    /// Pulse, and the covers it makes pictures of.
+    pub pulse: crate::pulse::Pulse,
+    pulse_covers: crate::images::SoftenedCovers,
+    /// Whether something shows behind the whole window this frame.
+    pub backdrop: bool,
+    pub wallpaper: crate::wallpaper::Wallpaper,
+    choosing_picture: Option<looks::Choosing>,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,
     /// How many of `LYRICS_RETRIES` this song has used.
@@ -1259,6 +1266,10 @@ fn link_recording(
 impl App {
     pub fn new(waker: &Waker, dirs: AppDirs, mut settings: Settings, options: AppOptions) -> Self {
         let milkdrop_backdrop = settings.lyrics_milkdrop;
+        let mut pulse = crate::pulse::Pulse::default();
+        if let Some(scene) = crate::pulse::scene_named(&settings.pulse.scene) {
+            pulse.start_with(scene);
+        }
         // The legacy password file has no endpoint of its own. Keep the old
         // settings beside it until migration binds that password in the store.
         settings.proxy_password_legacy |= dirs.proxy_secret_file().try_exists().unwrap_or(true);
@@ -1564,6 +1575,11 @@ impl App {
             lastfm_now_playing: None,
             discord_shown: None,
             softened_covers: Default::default(),
+            pulse,
+            pulse_covers: crate::images::SoftenedCovers::sharp(),
+            backdrop: false,
+            wallpaper: Default::default(),
+            choosing_picture: None,
             lyrics_uri: None,
             lyrics_retries: 0,
             lyrics_retry_at: None,
@@ -5996,6 +6012,7 @@ impl App {
     }
 
     fn apply_theme(&mut self, ctx: &egui::Context) {
+        self.sync_looks(ctx);
         // winit reports no system theme on Linux, so "Follow system" falls
         // back to what the desktop portal says.
         #[cfg(target_os = "linux")]
@@ -13305,6 +13322,21 @@ impl App {
         if self.jam_takes(&action, ctx) {
             return;
         }
+        // Whatever shows something else puts the visualizer away.
+        if self.pulse.open
+            && matches!(
+                &action,
+                Action::Open(_)
+                    | Action::OpenUri(_)
+                    | Action::FocusSearch
+                    | Action::SetLyricsFullscreen(true)
+                    | Action::ToggleQueuePanel
+                    | Action::ToggleLyricsPanel
+                    | Action::ToggleWinampWindow
+            )
+        {
+            self.close_pulse(ctx);
+        }
         if self.soloist_waiting()
             && !held
             && matches!(
@@ -14474,8 +14506,11 @@ impl App {
                 }
             }
             Action::EditTheme => self.edit_theme(),
+            Action::WearReadyTheme(index) => self.wear_ready_theme(index, ctx),
+            Action::Looks(action) => self.looks_action(action, ctx),
             Action::SaveTheme => self.save_theme(ctx),
             Action::ImportTheme(path) => self.import_theme(path, ctx),
+            Action::Pulse(action) => self.pulse_action(action, ctx),
             Action::StartScreensaver => {
                 self.screensaver = Some(Instant::now());
                 ctx.request_repaint();
@@ -16774,6 +16809,8 @@ fn cover_error(locale: Locale, error: &crate::api::client::ApiError) -> String {
 
 mod extras;
 pub mod jam;
+pub mod looks;
+pub mod pulse;
 mod radio;
 
 /// A list read before the playback session is up may come from a personal
@@ -26000,7 +26037,7 @@ mod tests {
         app.backend.shutdown();
     }
 
-    fn test_app(name: &str) -> App {
+    pub(super) fn test_app(name: &str) -> App {
         let root =
             std::env::temp_dir().join(format!("spotimir-{name}-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);

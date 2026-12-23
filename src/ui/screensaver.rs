@@ -62,21 +62,36 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         app.screensaver = None;
     }
     let moving = app.now_playing().is_some_and(|now| now.playing);
+    if moving && app.settings.pulse.screensaver {
+        theme::visualiser_frame(ctx, app.visualiser_fps());
+    }
     ctx.request_repaint_after(Duration::from_millis(if moving { 33 } else { 100 }));
 }
 
 fn view(app: &mut App, ui: &mut egui::Ui, seconds: f32) {
     let rect = ui.max_rect();
     ui.painter().rect_filled(rect, 0.0, Color32::BLACK);
-    super::lyrics::background(app, ui, rect);
-    ui.painter()
-        .rect_filled(rect, 0.0, Color32::from_black_alpha(110));
     let now = app.now_playing();
+    let pulse = (app.settings.pulse.screensaver && app.visualizers_available())
+        .then(|| app.pulse_shape(ui.ctx(), rect, 0.85))
+        .flatten();
+    let dim = if pulse.is_some() { 50 } else { 110 };
+    let own_picture = pulse.is_some();
+    match pulse {
+        Some(shape) => {
+            ui.painter().add(shape);
+        }
+        None => super::lyrics::background(app, ui, rect),
+    }
+    ui.painter()
+        .rect_filled(rect, 0.0, Color32::from_black_alpha(dim));
     let foot = Rect::from_min_max(
         pos2(rect.left(), rect.bottom() - rect.height() * 0.24),
         rect.max,
     );
-    super::player_bar::screensaver_visualizer(app, ui, foot, now.as_ref());
+    if !own_picture {
+        super::player_bar::screensaver_visualizer(app, ui, foot, now.as_ref());
+    }
 
     // Everything drifts slowly, so nothing burns into the screen.
     let drift = vec2((seconds / 23.0).sin() * 28.0, (seconds / 31.0).cos() * 16.0);
@@ -84,7 +99,10 @@ fn view(app: &mut App, ui: &mut egui::Ui, seconds: f32) {
     let side = (rect.height() * 0.42).min(rect.width() * 0.32);
     let clock_size = (side * 0.42).clamp(48.0, 190.0);
     let time = jiff::Zoned::now();
-    let clock = time.strftime("%H:%M").to_string();
+    let looks = &app.settings.looks;
+    let shows_clock = looks.clock || now.is_none();
+    let format = if looks.clock_twelve { "%-I:%M" } else { "%H:%M" };
+    let clock = time.strftime(format).to_string();
     let date = if app.locale.tag().starts_with("en") {
         time.strftime("%A, %-d %B").to_string()
     } else {
@@ -92,7 +110,8 @@ fn view(app: &mut App, ui: &mut egui::Ui, seconds: f32) {
     };
     let (place, align) = if now.is_some() {
         let gap = side * 0.22;
-        let left = middle.x - (side + gap + clock_size * 2.6) / 2.0;
+        let beside = if shows_clock { gap + clock_size * 2.6 } else { 0.0 };
+        let left = middle.x - (side + beside) / 2.0;
         let column = Rect::from_min_size(
             pos2(left, middle.y - (side + 90.0) / 2.0),
             vec2(side, side + 90.0),
@@ -105,6 +124,9 @@ fn view(app: &mut App, ui: &mut egui::Ui, seconds: f32) {
     } else {
         (middle, Align2::CENTER_CENTER)
     };
+    if !shows_clock {
+        return;
+    }
     let drawn = ui.painter().text(
         place,
         align,

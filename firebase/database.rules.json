@@ -5,7 +5,7 @@
     "jams": {
       "$code": {
         ".read": "auth != null && data.child('members/' + auth.uid).exists() && !data.child('banned/' + auth.uid).exists()",
-        ".write": "auth != null && (((!data.exists() || root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val() + '/seen').val() < now - 86400000) && newData.child('meta/host').val() === auth.uid && newData.child('members/' + auth.uid).exists() && !newData.child('play').exists() && !newData.child('queue').exists() && !newData.child('votes').exists() && !newData.child('skips').exists() && !newData.child('reactions').exists() && !newData.child('banned').exists() && newData.parent().parent().child('hosts/' + auth.uid).val() === $code) || (data.exists() && !newData.exists() && (root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val() + '/seen').val() < now - 86400000 || (!root.child('jams/' + $code + '/banned/' + auth.uid).exists() && (root.child('jams/' + $code + '/meta/host').val() === auth.uid || (root.child('jams/' + $code + '/members/' + auth.uid).exists() && (!root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val()).exists() || root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val() + '/seen').val() < now - 50000)))))))",
+        ".write": "auth != null && (((!data.exists() || root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val() + '/seen').val() < now - 86400000) && newData.child('meta/host').val() === auth.uid && newData.child('members/' + auth.uid).exists() && !newData.child('play').exists() && !newData.child('queue').exists() && !newData.child('votes').exists() && !newData.child('skips').exists() && !newData.child('reactions').exists() && !newData.child('banned').exists() && !newData.child('chat').exists() && newData.parent().parent().child('hosts/' + auth.uid).val() === $code) || (data.exists() && !newData.exists() && (root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val() + '/seen').val() < now - 86400000 || (!root.child('jams/' + $code + '/banned/' + auth.uid).exists() && (root.child('jams/' + $code + '/meta/host').val() === auth.uid || (root.child('jams/' + $code + '/members/' + auth.uid).exists() && (!root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val()).exists() || root.child('jams/' + $code + '/members/' + root.child('jams/' + $code + '/meta/host').val() + '/seen').val() < now - 50000)))))))",
         ".validate": "newData.getPriority() === null && $code.matches(/^[2-9A-HJKMNP-TV-Z]{8}$/) && newData.hasChildren(['meta', 'members'])",
         "meta": {
           ".validate": "newData.getPriority() === null && newData.hasChildren(['host', 'created', 'rules'])",
@@ -215,6 +215,49 @@
             ".validate": "newData.getPriority() === null && (newData.val() === true && $uid !== auth.uid && (data.exists() || root.child('jams/' + $code + '/members/' + $uid).exists()))"
           }
         },
+        "chat": {
+          ".validate": "newData.getPriority() === null",
+          "$key": {
+            ".write": "auth != null && !root.child('jams/' + $code + '/banned/' + auth.uid).exists() && root.child('jams/' + $code + '/members/' + auth.uid).exists() && ($key.beginsWith(auth.uid + '_') || (!newData.exists() && root.child('jams/' + $code + '/meta/host').val() === auth.uid))",
+            ".validate": "newData.getPriority() === null && $key.matches(/^[0-9A-Za-z]{1,128}_[01][0-9]$/) && $key.beginsWith(auth.uid + '_') && newData.hasChildren(['text', 'name', 'by', 'at']) && (newData.child('text').val().length >= 1 || newData.child('song').exists())",
+            "text": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 500"
+            },
+            "name": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+            },
+            "song": {
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['uri', 'title', 'artists', 'ms'])",
+              "uri": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^spotify:(track|episode):[0-9A-Za-z]{22}$/)"
+              },
+              "title": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 300"
+              },
+              "artists": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 300"
+              },
+              "art": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 300 && newData.val().matches(/^https:\\/\\/i\\.scdn\\.co\\/[0-9A-Za-z\\/._-]+$/)"
+              },
+              "ms": {
+                ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400000 && newData.val() % 1 === 0"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "by": {
+              ".validate": "newData.getPriority() === null && newData.val() === auth.uid"
+            },
+            "at": {
+              ".validate": "newData.getPriority() === null && newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
         "$other": {
           ".validate": false
         }
@@ -342,6 +385,94 @@
         ".read": "auth != null && $uid === auth.uid",
         ".write": "auth != null && $uid === auth.uid",
         ".validate": "newData.getPriority() === null && newData.val() === now"
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        "$friend": {
+          ".read": "auth != null && $friend === auth.uid",
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "newData.getPriority() === null && $friend !== $uid && $friend.matches(/^[0-9A-Za-z]{1,128}$/) && newData.hasChildren(['name', 'since'])",
+          "name": {
+            ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+          },
+          "since": {
+            ".validate": "newData.getPriority() === null && (newData.val() === now || (data.exists() && newData.val() === data.val()))"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "blocked": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        "$other": {
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "newData.getPriority() === null && newData.val() === true && $other !== $uid && $other.matches(/^[0-9A-Za-z]{1,128}$/)"
+        }
+      }
+    },
+    "inbox": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        "$from": {
+          ".write": "auth != null && ($from === auth.uid || ($uid === auth.uid && !newData.exists()))",
+          ".validate": "newData.getPriority() === null && $from === auth.uid && $uid !== auth.uid && newData.hasChildren(['kind', 'name', 'at']) && !root.child('blocked/' + $uid + '/' + auth.uid).exists() && ((newData.child('kind').val() === 'request' && !newData.child('code').exists() && (newData.child('via').isString() && newData.child('via').val().matches(/^[2-9A-HJKMNP-TV-Z]{8}$/) && (root.child('friend_codes/' + newData.child('via').val()).val() === $uid || (root.child('jams/' + newData.child('via').val() + '/members/' + auth.uid).exists() && root.child('jams/' + newData.child('via').val() + '/members/' + $uid).exists() && !root.child('jams/' + newData.child('via').val() + '/banned/' + auth.uid).exists())))) || (newData.child('kind').val() === 'accept' && !newData.child('code').exists() && !newData.child('via').exists() && root.child('friends/' + $uid + '/' + auth.uid).exists()) || (newData.child('kind').val() === 'invite' && !newData.child('via').exists() && root.child('friends/' + $uid + '/' + auth.uid).exists() && (newData.child('code').isString() && newData.child('code').val().matches(/^[2-9A-HJKMNP-TV-Z]{8}$/) && root.child('jams/' + newData.child('code').val() + '/members/' + auth.uid).exists())))",
+          "kind": {
+            ".validate": "newData.getPriority() === null"
+          },
+          "name": {
+            ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+          },
+          "via": {
+            ".validate": "newData.getPriority() === null"
+          },
+          "code": {
+            ".validate": "newData.getPriority() === null"
+          },
+          "at": {
+            ".validate": "newData.getPriority() === null && newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "presence": {
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || root.child('friends/' + $uid + '/' + auth.uid).exists())",
+        ".write": "auth != null && $uid === auth.uid",
+        ".validate": "newData.getPriority() === null && newData.hasChildren(['name', 'seen'])",
+        "name": {
+          ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+        },
+        "seen": {
+          ".validate": "newData.getPriority() === null && newData.val() === now"
+        },
+        "code": {
+          ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[2-9A-HJKMNP-TV-Z]{8}$/) && root.child('jams/' + newData.val() + '/members/' + auth.uid).exists()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "friend_codes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && newData.parent().parent().child('friend_code_of/' + auth.uid).val() === $code) || (data.val() === auth.uid && !newData.exists() && newData.parent().parent().child('friend_code_of/' + auth.uid).val() !== $code))",
+        ".validate": "newData.getPriority() === null && $code.matches(/^[2-9A-HJKMNP-TV-Z]{8}$/) && newData.isString()"
+      }
+    },
+    "friend_code_of": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        ".write": "auth != null && $uid === auth.uid && (!data.exists() || data.val() === newData.val() || !newData.parent().parent().child('friend_codes/' + data.val()).exists())",
+        ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[2-9A-HJKMNP-TV-Z]{8}$/) && newData.parent().parent().child('friend_codes/' + newData.val()).val() === auth.uid"
       }
     }
   }

@@ -1154,6 +1154,7 @@ pub enum Dialog {
     Stats,
     /// Making a theme.
     ThemeEditor,
+    ThemeGallery,
     /// The signed-in account is not Premium, so nothing will play.
     PremiumNeeded,
     /// Introduce personal Spotify apps to eligible listeners once.
@@ -1337,6 +1338,7 @@ pub enum Action {
     /// A theme file dropped on the window.
     ImportTheme(std::path::PathBuf),
     StartScreensaver,
+    Pulse(crate::app::pulse::PulseAction),
     Jam(crate::app::jam::JamAction),
     CreatePlaylist {
         name: String,
@@ -1559,6 +1561,9 @@ pub enum Action {
     MilkdropEffect(i32),
     /// Take the skinned MilkDrop window to full screen, in the plain window.
     MilkdropFullscreen,
+    /// Wears a theme from the gallery.
+    WearReadyTheme(usize),
+    Looks(crate::app::looks::LooksAction),
     /// MilkDrop alone in the window, from full screen lyrics.
     EnterImmersive,
     /// Full screen lyrics back as they were.
