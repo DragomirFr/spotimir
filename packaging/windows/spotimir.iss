@@ -72,10 +72,14 @@ VersionInfoVersion={#NumericVersion}.0
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "{#Binary}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Binary}"; DestDir: "{app}"; DestName: "{#AppExeName}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "spotimir-installer.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; The first 0.21.1 installer left the program under this name by mistake.
+Type: files; Name: "{app}\spotimir-0.21.1.exe"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
