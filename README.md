@@ -46,9 +46,9 @@ Spotify name and logo are trademarks of Spotify AB.
 - **Screensaver** in Spotimir extras (Windows): the cover, a clock and the
   visualizer, full screen, when nobody touches the computer for a while.
 - **Jam:** start one, send friends the code, and everybody hears the same song
-  at the same moment, each from their own Spotimir and Premium account. Add
-  songs to a shared queue, vote them up, vote to skip, react, and pass the
-  host's controls on. With Discord status on, friends can join from there.
+  at the same moment, each from their own Spotimir and Premium account. Play
+  a playlist or an album together, or add songs to a shared queue, vote them
+  up, vote to skip, react, and pass the host's controls on. With Discord status on, friends can join from there.
 - **Listen along** beside a friend in Listening activity plays what they play.
   It is closest when they let others listen along in Spotimir extras (off
   until switched on); otherwise it follows Spotify's own listening activity,

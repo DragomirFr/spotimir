@@ -1109,6 +1109,9 @@ fn demo_jam(app: &mut App, hosting: bool) {
     app.jam.code = "K7QXM2PD".into();
     app.jam.me = "carmine".into();
     app.jam.room = Some(Box::new(room));
+    if !hosting {
+        app.demo_jam_list("pl1");
+    }
 }
 
 /// Applies `--demo-page` and `--demo-show`.

@@ -1,11 +1,14 @@
 //! Joins a jam, or a friend listened along to, to the player.
 
 use super::*;
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 use crate::jam::{
     Command as Send, Config, Play, Room, Rules, Song, Trouble, Uid, core, net::Handle,
 };
+
+mod list;
 
 /// What the jam buttons ask for.
 #[derive(Clone, Debug)]
@@ -33,6 +36,8 @@ pub enum JamAction {
         name: String,
     },
     StopListening,
+    /// Stop playing the playlist or album played in the jam from here.
+    StopList,
     /// Put the settled next song first in this computer's queue.
     Preload(Box<PlayableItem>),
 }
@@ -122,6 +127,8 @@ pub struct Jam {
     asked_elsewhere: Option<String>,
     /// Chosen songs whose title and length are still being looked up.
     looking_up: Option<(Vec<Song>, Instant)>,
+    /// The playlist or album played in the jam from this computer.
+    list: Option<list::JamList>,
 }
 
 struct Heading {
@@ -209,7 +216,9 @@ fn moved_on(last: Option<&Play>, now: &Play) -> bool {
 enum Wanted {
     Queue(Vec<Song>),
     Play(Song),
-    /// A whole playlist or album, which a jam can't take.
+    /// A whole playlist, album or other list of songs.
+    List(Box<list::JamList>),
+    /// Something a jam can't take, such as an artist.
     Whole,
 }
 
@@ -370,6 +379,7 @@ impl App {
                 self.refresh_friends();
             }
             JamAction::StopListening => self.stop_following(),
+            JamAction::StopList => self.jam_stop_list(),
             JamAction::Preload(item) => self.jam_put_next(*item, ctx),
         }
         ctx.request_repaint();
@@ -420,6 +430,7 @@ impl App {
         self.jam.awaited = None;
         self.jam.asked_elsewhere = None;
         self.jam.looking_up = None;
+        self.jam.list = None;
         self.jam_unload_next();
         if let Some(repeat) = self.jam.repeat_before.take() {
             self.set_repeat(repeat);
@@ -487,6 +498,7 @@ impl App {
         self.jam_hang_up(ctx);
         if self.in_jam() {
             self.jam_step(ctx);
+            self.jam_feed(ctx);
         } else if self.jam.following.is_some() {
             self.follow_step(ctx);
         }
@@ -1305,7 +1317,7 @@ impl App {
             Action::AddToQueue { uri, label } if util::uri_kind(uri) != Some("album") => {
                 Wanted::Queue(vec![song_of(&self.optimistic_queue_item(uri, label))])
             }
-            Action::PlayUris { uris, index } => match uris.get(*index as usize) {
+            Action::PlayUris { uris, index } if uris.len() < 2 => match uris.get(*index as usize) {
                 Some(uri) => Wanted::Play(song(uri)),
                 None => Wanted::Whole,
             },
@@ -1314,11 +1326,23 @@ impl App {
             {
                 Wanted::Play(song(uri))
             }
+            Action::PlaySearchMatch { uri, serial } => {
+                if *serial != self.play_search_serial {
+                    return None;
+                }
+                if shareable(uri) {
+                    Wanted::Play(song(uri))
+                } else {
+                    self.jam_list_of(action)
+                        .map_or(Wanted::Whole, |list| Wanted::List(Box::new(list)))
+                }
+            }
             Action::PlayFromRow { .. }
+            | Action::PlayUris { .. }
             | Action::PlayContext { .. }
-            | Action::ShufflePlay(_)
-            | Action::PlaySearch { .. }
-            | Action::PlaySearchMatch { .. } => Wanted::Whole,
+            | Action::ShufflePlay(_) => self
+                .jam_list_of(action)
+                .map_or(Wanted::Whole, |list| Wanted::List(Box::new(list))),
             _ => return None,
         })
     }
@@ -1341,10 +1365,28 @@ impl App {
         let may = core::may(&room, &self.jam.me);
         match self.jam_wanted(action) {
             Some(Wanted::Queue(songs)) => return self.jam_queue(songs),
-            // The host's player leads, whatever it plays.
-            Some(_) if host => {
+            // The host's player leads, whatever it plays. Soloist is given
+            // the jam's songs one by one, though, and would forget the
+            // host's list at the first song from the queue.
+            Some(wanted) if host => {
+                let list = if self.jam_on_soloist() {
+                    self.jam_list_of(action)
+                } else {
+                    None
+                };
+                if let Some(list) = list {
+                    self.jam_start_list(list, ctx);
+                    return true;
+                }
+                if !matches!(wanted, Wanted::Play(_)) {
+                    self.jam_stop_list();
+                }
                 self.jam.heading = None;
                 return false;
+            }
+            Some(Wanted::List(list)) => {
+                self.jam_start_list(*list, ctx);
+                return true;
             }
             Some(Wanted::Play(song)) => {
                 if may.control && shareable(&song.uri) {
@@ -1357,7 +1399,7 @@ impl App {
             Some(Wanted::Whole) => {
                 self.toast(gettext(
                     self.locale,
-                    "Pick single songs while you're in a Jam. Leave it to play a whole list.",
+                    "That can't play in a Jam. Pick a playlist, an album or a song.",
                 ));
                 return true;
             }
@@ -2241,5 +2283,225 @@ mod tests {
             matches!(sent(&app).as_slice(), [Send::AddSongs(songs)] if songs[0].title == "Song"),
             "added once it is"
         );
+    }
+
+    fn uris(count: u32) -> Vec<String> {
+        (0..count)
+            .map(|index| format!("spotify:track:{index:022}"))
+            .collect()
+    }
+
+    /// A playlist whose first songs have loaded, out of `total`.
+    fn playlist(app: &mut App, songs: &[String], total: u32) {
+        let page = app.playlist_pages.entry("mix".into()).or_default();
+        page.generation = 1;
+        page.items.items = songs
+            .iter()
+            .map(|uri| PlaylistItem {
+                track: Some(PlayableItem::Track(Track {
+                    id: util::uri_id(uri).map(str::to_owned),
+                    uri: uri.clone(),
+                    name: "Song".into(),
+                    duration_ms: 200_000,
+                    ..Default::default()
+                })),
+                ..Default::default()
+            })
+            .collect();
+        page.items.total = Some(total);
+        page.items.loaded_once = true;
+        page.items.next_offset = (songs.len() < total as usize).then_some(songs.len() as u32);
+    }
+
+    fn play_playlist() -> Action {
+        Action::PlayContext {
+            uri: "spotify:playlist:mix".into(),
+            offset_uri: None,
+            offset_index: None,
+        }
+    }
+
+    /// Lets the jam's list go on for a while, putting what it adds in the
+    /// queue as the database does. Returns what was set to play and added.
+    fn feed(app: &mut App, ctx: &egui::Context) -> (Vec<String>, Vec<String>) {
+        let (mut played, mut added) = (Vec::new(), Vec::new());
+        for _ in 0..40 {
+            app.jam_feed(ctx);
+            for command in sent(app) {
+                match command {
+                    Send::SetPlay(play) => played.push(play.song.uri),
+                    Send::AddSongs(songs) => {
+                        for song in songs {
+                            added.push(song.uri.clone());
+                            let me = app.jam.me.clone();
+                            let room = app.jam.room.as_mut().expect("in a jam");
+                            let at = 1 + room.queue.values().map(|it| it.at).max().unwrap_or(0);
+                            room.queue
+                                .insert(format!("{me}_{at}"), Queued { song, by: me, at });
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        (played, added)
+    }
+
+    const CONTROLS: Rules = Rules {
+        guests_add: true,
+        guests_control: true,
+        vote_skip: true,
+        locked: false,
+    };
+
+    #[test]
+    fn a_guest_with_the_controls_plays_a_playlist_for_everybody() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "guest", CONTROLS);
+        let songs = uris(12);
+        playlist(&mut app, &songs, 12);
+        app.shuffle_wanted = false;
+        assert!(app.jam_takes(&play_playlist(), &ctx));
+        let (played, added) = feed(&mut app, &ctx);
+        assert_eq!(app.jam_play().map(|play| &play.song.uri), Some(&songs[0]));
+        assert!(played.len() <= 1, "started once");
+        assert_eq!(added, songs[1..6], "a few wait, in their order");
+
+        // As songs are played the next ones go in, up to the last.
+        for round in 6..12 {
+            let room = app.jam.room.as_mut().unwrap();
+            let first = room
+                .queue
+                .iter()
+                .min_by_key(|(_, entry)| entry.at)
+                .map(|(key, _)| key.clone())
+                .unwrap();
+            room.queue.remove(&first);
+            assert_eq!(feed(&mut app, &ctx).1, songs[round..=round]);
+        }
+        app.jam.room.as_mut().unwrap().queue.clear();
+        assert!(feed(&mut app, &ctx).1.is_empty());
+        assert!(app.jam_list_name().is_none(), "the list is over");
+    }
+
+    #[test]
+    fn a_guest_without_the_controls_queues_a_playlist() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "guest", Rules::default());
+        let songs = uris(8);
+        playlist(&mut app, &songs, 8);
+        app.shuffle_wanted = false;
+        assert!(app.jam_takes(&play_playlist(), &ctx));
+        let (played, added) = feed(&mut app, &ctx);
+        assert!(played.is_empty(), "what plays is left alone");
+        assert_eq!(added, songs[..5]);
+    }
+
+    #[test]
+    fn stopping_a_playlist_takes_only_its_songs_off_the_queue() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "guest", Rules::default());
+        app.jam.room.as_mut().unwrap().queue.insert(
+            "host_1".into(),
+            Queued {
+                song: song(B),
+                by: "host".into(),
+                at: 1,
+            },
+        );
+        playlist(&mut app, &uris(8), 8);
+        app.jam_takes(&play_playlist(), &ctx);
+        feed(&mut app, &ctx);
+        assert_eq!(app.jam.room.as_ref().unwrap().queue.len(), 6);
+        app.jam_action(JamAction::StopList, &ctx);
+        let removed = sent(&app)
+            .iter()
+            .filter(|command| matches!(command, Send::RemoveSong(_)))
+            .count();
+        assert_eq!(removed, 5);
+        let room = app.jam.room.as_ref().unwrap();
+        assert_eq!(room.queue.keys().collect::<Vec<_>>(), ["host_1"]);
+        assert!(feed(&mut app, &ctx).1.is_empty(), "nothing more is added");
+    }
+
+    #[test]
+    fn a_shuffled_playlist_plays_every_song_once() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "guest", CONTROLS);
+        let songs = uris(40);
+        playlist(&mut app, &songs, 40);
+        let shuffled = Action::ShufflePlay("spotify:playlist:mix".into());
+        assert!(app.jam_takes(&shuffled, &ctx));
+        let mut order = vec![app.jam_play().unwrap().song.uri.clone()];
+        for _ in 0..10 {
+            order.extend(feed(&mut app, &ctx).1);
+            app.jam.room.as_mut().unwrap().queue.clear();
+        }
+        assert_ne!(order, songs, "mixed");
+        order.sort();
+        assert_eq!(order, songs, "each of them once");
+    }
+
+    #[test]
+    fn a_long_playlist_goes_on_with_songs_that_load_later() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "guest", CONTROLS);
+        let songs = uris(6);
+        playlist(&mut app, &songs[..2], 6);
+        app.shuffle_wanted = false;
+        app.jam_takes(&play_playlist(), &ctx);
+        assert_eq!(feed(&mut app, &ctx).1, songs[1..2]);
+        assert!(app.jam_list_name().is_some(), "more is on its way");
+        playlist(&mut app, &songs, 6);
+        assert_eq!(feed(&mut app, &ctx).1, songs[2..]);
+    }
+
+    #[test]
+    fn a_list_the_host_plays_through_soloist_outlasts_a_queued_song() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "host", Rules::default());
+        on_soloist(&mut app);
+        let songs = uris(8);
+        playlist(&mut app, &songs, 8);
+        app.shuffle_wanted = false;
+        // The third song is chosen in the playlist.
+        let row = Action::PlayFromRow {
+            context: RowContext::Context {
+                uri: "spotify:playlist:mix".into(),
+                editable_playlist: None,
+            },
+            uri: songs[2].clone(),
+            index: 2,
+        };
+        assert!(app.jam_takes(&row, &ctx));
+        assert_eq!(app.jam_play().unwrap().song.uri, songs[2]);
+        assert_eq!(feed(&mut app, &ctx).1, songs[3..8]);
+    }
+
+    #[test]
+    fn a_host_on_the_built_in_player_plays_their_own_list() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "host", Rules::default());
+        playlist(&mut app, &uris(8), 8);
+        assert!(!app.jam_takes(&play_playlist(), &ctx));
+        assert!(app.jam_list_name().is_none());
+    }
+
+    #[test]
+    fn an_artist_cannot_be_played_in_a_jam() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        enter(&mut app, "guest", CONTROLS);
+        let artist = Action::ShufflePlay("spotify:artist:someone".into());
+        assert!(app.jam_takes(&artist, &ctx));
+        assert!(app.jam_list_name().is_none());
+        assert!(sent(&app).is_empty());
     }
 }

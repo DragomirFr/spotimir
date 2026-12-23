@@ -658,6 +658,7 @@ fn queue(app: &mut App, ui: &mut egui::Ui, room: &Room) {
         );
         ui.add_space(6.0);
     }
+    list_strip(app, ui);
     if rows.is_empty() && next.is_none() {
         widgets::empty_state(
             ui,
@@ -667,7 +668,7 @@ fn queue(app: &mut App, ui: &mut egui::Ui, room: &Room) {
             &if may.add {
                 gettext(
                     locale,
-                    "Choose Add to queue on any song and it goes into the Jam.",
+                    "Play a playlist or an album, or choose Add to queue on any song.",
                 )
             } else {
                 gettext(locale, "Only the host adds songs to this Jam.")
@@ -711,6 +712,38 @@ fn queue(app: &mut App, ui: &mut egui::Ui, room: &Room) {
             palette.dim,
         );
     }
+}
+
+/// The playlist or album played in the jam from here, and a way to stop it.
+fn list_strip(app: &mut App, ui: &mut egui::Ui) {
+    let Some(name) = app.jam_list_name() else {
+        return;
+    };
+    let palette = app.palette;
+    let locale = app.locale;
+    strip(ui, palette.accent, &palette, |ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if theme::soft_button(ui, &palette, None, &gettext(locale, "Stop"), false)
+                .on_hover_text(gettext(
+                    locale,
+                    "Add no more songs from it and take its songs off the queue",
+                ))
+                .clicked()
+            {
+                app.actions.push(Action::Jam(JamAction::StopList));
+            }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                theme::text(
+                    ui,
+                    // Translators: {name} is a playlist or an album.
+                    gettext(locale, "Playing from {name}").replace("{name}", &name),
+                    theme::medium(13.0),
+                    palette.text,
+                );
+            });
+        });
+    });
+    ui.add_space(8.0);
 }
 
 struct Entry<'a> {
