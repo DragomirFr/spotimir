@@ -99,6 +99,8 @@ Root: HKCU; Subkey: "Software\{#AppIdentity}\Capabilities"; ValueType: string; V
 Root: HKCU; Subkey: "Software\{#AppIdentity}\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "A native Spotify client"
 Root: HKCU; Subkey: "Software\{#AppIdentity}\Capabilities\URLAssociations"; ValueType: string; ValueName: "spotify"; ValueData: "Spotimir.spotify"
 Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "{#AppIdentity}"; ValueData: "Software\{#AppIdentity}\Capabilities"; Flags: uninsdeletevalue
+; Spotimir makes this one itself when Discord may offer to join a Jam.
+Root: HKCU; Subkey: "Software\Classes\discord-1584629763031572572"; ValueType: none; Flags: uninsdeletekey dontcreatekey
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent

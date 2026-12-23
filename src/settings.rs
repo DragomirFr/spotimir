@@ -354,6 +354,16 @@ pub struct Settings {
     pub interface_font: Option<String>,
     /// Minutes without a touch before the screensaver; 0 keeps it off.
     pub screensaver_minutes: u32,
+    /// Jam: listening together with a shared queue.
+    pub jam: bool,
+    /// The name others in a jam see; `None` is the Spotify name.
+    pub jam_name: Option<String>,
+    /// Whether friends' rows offer to listen along with them.
+    pub listen_along: bool,
+    /// Whether friends may listen along to this account, exactly in step.
+    pub share_listening: bool,
+    /// Whether the Discord status offers to join the jam.
+    pub discord_join: bool,
     /// The sung line in a window that floats over other apps.
     pub desktop_lyrics: bool,
     /// Clicks go through that window, and it can't be moved.
@@ -580,6 +590,11 @@ impl Default for Settings {
             lyrics_timing: Default::default(),
             interface_font: None,
             screensaver_minutes: 0,
+            jam: true,
+            jam_name: None,
+            listen_along: true,
+            share_listening: false,
+            discord_join: false,
             desktop_lyrics: false,
             desktop_lyrics_locked: false,
             desktop_lyrics_position: None,

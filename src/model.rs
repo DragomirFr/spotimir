@@ -1337,6 +1337,7 @@ pub enum Action {
     /// A theme file dropped on the window.
     ImportTheme(std::path::PathBuf),
     StartScreensaver,
+    Jam(crate::app::jam::JamAction),
     CreatePlaylist {
         name: String,
         public: bool,

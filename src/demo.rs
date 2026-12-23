@@ -992,6 +992,125 @@ fn demo_friends() -> Vec<crate::session_reads::FriendActivity> {
     ]
 }
 
+/// An invented jam for `--demo-show jam` and `jam-guest`: people of both
+/// scripts, a queue with votes, a vote to skip, and reactions spread over
+/// the first seconds.
+#[cfg(feature = "demo")]
+fn demo_jam(app: &mut App, hosting: bool) {
+    use crate::app::jam::JamStatus;
+    use crate::jam::{Member, Meta, Play, Queued, REACTIONS, Reaction, Room, Rules, Song};
+    let now = jiff::Timestamp::now().as_millisecond();
+    let song = |index: usize| {
+        let track = track(index);
+        Song {
+            uri: track.uri.clone(),
+            title: track.name.clone(),
+            artists: track
+                .artists
+                .iter()
+                .map(|artist| artist.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+            art: track
+                .album
+                .as_ref()
+                .and_then(|album| crate::api::models::pick_image(&album.images, 300))
+                .map(str::to_owned),
+            ms: track.duration_ms,
+        }
+    };
+    let people = [
+        ("carmine", "Carmine"),
+        ("mia", "Mia Lindqvist"),
+        ("noor", "نور الهاشمي"),
+        ("sam", "Sam Whitfield-Montgomery the Third"),
+        ("yuki", "Yuki"),
+    ];
+    let vote = |voters: &[&str]| voters.iter().map(|uid| ((*uid).to_owned(), true)).collect();
+    let room = Room {
+        meta: Meta {
+            host: if hosting { "carmine" } else { "mia" }.into(),
+            created: now - 1_500_000,
+            rules: Rules {
+                locked: !hosting,
+                ..Rules::default()
+            },
+        },
+        play: Some(Play {
+            song: song(0),
+            position_ms: 83_000,
+            at: now,
+            playing: true,
+            by: "mia".into(),
+            added_by: "sam".into(),
+            serial: 7,
+            next: (!hosting).then(|| song(5)),
+            next_key: (!hosting).then(|| "q0".into()),
+        }),
+        members: people
+            .iter()
+            .enumerate()
+            .map(|(index, (uid, name))| {
+                (
+                    (*uid).to_owned(),
+                    Member {
+                        name: (*name).to_owned(),
+                        joined: now - 1_500_000 + index as i64 * 60_000,
+                        // As late as counts, so they stay for the demo.
+                        seen: now + crate::jam::GONE_MS - 2_000,
+                    },
+                )
+            })
+            .collect(),
+        queue: [
+            (5, "mia"),
+            (3, "carmine"),
+            (12, "noor"),
+            (8, "sam"),
+            (17, "yuki"),
+            (21, "mia"),
+        ]
+        .iter()
+        .enumerate()
+        .map(|(index, (track, by))| {
+            (
+                format!("q{index}"),
+                Queued {
+                    song: song(*track),
+                    by: (*by).to_owned(),
+                    at: now - 600_000 + index as i64 * 30_000,
+                },
+            )
+        })
+        .collect(),
+        votes: [
+            ("q0".to_owned(), vote(&["carmine", "noor", "yuki"])),
+            ("q1".to_owned(), vote(&["mia", "sam"])),
+            ("q2".to_owned(), vote(&["carmine"])),
+        ]
+        .into(),
+        skips: [("s7".to_owned(), vote(&["sam", "yuki"]))].into(),
+        reactions: (0..24)
+            .map(|index: usize| {
+                (
+                    format!("r{index}"),
+                    Reaction {
+                        emoji: REACTIONS[index * 5 % REACTIONS.len()].to_owned(),
+                        by: people[index % people.len()].0.to_owned(),
+                        at: now + index as i64 * 900,
+                    },
+                )
+            })
+            .collect(),
+        ..Room::default()
+    };
+    app.jam.panel = true;
+    app.jam.status = JamStatus::In;
+    app.jam.code = "K7QXM2PD".into();
+    app.jam.me = "carmine".into();
+    app.jam.room = Some(Box::new(room));
+}
+
 /// Applies `--demo-page` and `--demo-show`.
 /// Makes the displayed song this computer's playback, with that song's own
 /// metadata, so the player bar draws the same as without it.
@@ -1403,6 +1522,21 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "friends" => {
                 app.show_friends_panel = true;
                 app.friends = Loadable::Loaded(demo_friends());
+            }
+            // The Jam panel before a jam, as its host, and as a guest, and
+            // a friend listened along to.
+            "jam-out" => app.jam.panel = true,
+            "jam" => demo_jam(app, true),
+            "jam-guest" => demo_jam(app, false),
+            "listen-along" => {
+                app.show_friends_panel = true;
+                app.friends = Loadable::Loaded(demo_friends());
+                app.jam.following = Some(crate::app::jam::Following {
+                    user_uri: "spotify:user:ana".into(),
+                    name: "Ana".into(),
+                    exact: false,
+                });
+                app.jam.listeners = vec!["Mia Lindqvist".into(), "Marek".into()];
             }
             "playing-next" => {
                 app.show_queue_panel = true;

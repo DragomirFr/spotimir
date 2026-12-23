@@ -13,3 +13,7 @@ docs/.bundle/
 /.cache/
 
 /dist/
+
+# Written by the Firebase tools
+/firebase/*-debug.log
+/firebase/.firebase/

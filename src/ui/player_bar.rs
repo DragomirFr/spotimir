@@ -3,6 +3,7 @@
 use egui::emath::GuiRounding as _;
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, pos2, vec2};
 
+use crate::app::jam::{JamAction, JamStatus};
 use crate::app::{App, NowPlaying};
 use crate::i18n::gettext;
 use crate::model::{Action, DragTrack, Page};
@@ -630,12 +631,14 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             theme::medium(14.0),
             palette.secondary,
         );
-        theme::text(
-            &mut text_ui,
-            gettext(app.locale, "Pick a song, album, or playlist"),
-            theme::regular(12.0),
-            palette.dim,
-        );
+        if !following_line(app, &mut text_ui) {
+            theme::text(
+                &mut text_ui,
+                gettext(app.locale, "Pick a song, album, or playlist"),
+                theme::regular(12.0),
+                palette.dim,
+            );
+        }
         return;
     };
 
@@ -712,7 +715,16 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
         );
         title.size().x.max(subtitle.size().x).min(text_width)
     };
-    let info_rect = Rect::from_min_size(pos2(text_left, cy - 18.0), vec2(text_width, 36.0));
+    // A third line names the friend listened along to.
+    let info_height = if app.jam.following.is_some() {
+        36.0 + FOLLOWING_LINE + 2.0
+    } else {
+        36.0
+    };
+    let info_rect = Rect::from_min_size(
+        pos2(text_left, cy - info_height / 2.0),
+        vec2(text_width, info_height),
+    );
 
     let mut text_ui = ui.new_child(
         UiBuilder::new()
@@ -762,6 +774,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             }
         }
     });
+    following_line(app, &mut text_ui);
     if responses
         .iter()
         .any(|response| response.drag_started_by(egui::PointerButton::Primary))
@@ -893,6 +906,69 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             }
         }
     }
+}
+
+/// The height of the line that names the friend listened along to.
+const FOLLOWING_LINE: f32 = 16.0;
+
+/// Names the friend listened along to, with a button to stop; whether there
+/// is one.
+fn following_line(app: &mut App, ui: &mut egui::Ui) -> bool {
+    const ICON: f32 = 12.0;
+    const GAP: f32 = 5.0;
+    let Some(following) = &app.jam.following else {
+        return false;
+    };
+    let palette = app.palette;
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), FOLLOWING_LINE), Sense::hover());
+    let cy = rect.center().y;
+    let icon = Rect::from_min_size(pos2(rect.left(), cy - ICON / 2.0), Vec2::splat(ICON));
+    theme::paint_icon(ui, Icon::Headphones, icon, ICON, palette.accent);
+    let text =
+        gettext(app.locale, "Listening along with {name}").replace("{name}", &following.name);
+    let room = (rect.width() - ICON - GAP * 2.0 - FOLLOWING_LINE).max(20.0);
+    let line = |text: &str| {
+        let font = theme::medium(11.5);
+        super::widgets::ellipsized(ui, text, font, palette.accent, room, 1)
+    };
+    // Where the words don't fit, the name matters more than the rest.
+    let mut galley = line(&text);
+    if galley.elided {
+        galley = line(&following.name);
+    }
+    let words = Rect::from_min_size(
+        pos2(icon.right() + GAP, cy - galley.size().y / 2.0),
+        galley.size(),
+    );
+    ui.painter().galley(
+        crate::bidi::galley_pos(words, &galley),
+        galley,
+        palette.accent,
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &text));
+    let tip = super::friends::following_tip(app.locale, following);
+    response.on_hover_text(format!("{text}\n{tip}"));
+    let stop = Rect::from_min_size(
+        pos2(words.right() + GAP, rect.top()),
+        Vec2::splat(FOLLOWING_LINE),
+    );
+    if theme::icon_button_in_cell(
+        ui,
+        egui::Id::unique("player-bar-stop-following"),
+        stop,
+        Icon::X,
+        13.0,
+        palette.secondary,
+        palette.text,
+        false,
+        &gettext(app.locale, "Stop listening along"),
+    )
+    .clicked()
+    {
+        app.actions.push(Action::Jam(JamAction::StopListening));
+    }
+    true
 }
 
 /// The transport's button widths: icon buttons occupy icon size + 12; the
@@ -1315,10 +1391,20 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     {
         app.actions.push(Action::ToggleLyricsPanel);
     }
-    // The Listening activity button is the first to go in a narrow window,
-    // so it never crowds the transport.
-    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - (18.0 + theme::ICON_BUTTON_PAD);
-    if left - transport_right >= TRANSPORT_GAP
+    // The Listening activity and Jam buttons are the first to go in a narrow
+    // window, so they never crowd the transport. With room for one, it is
+    // Listening activity's, or Jam's while in one.
+    let button = 18.0 + theme::ICON_BUTTON_PAD;
+    let fits = |ui: &egui::Ui, buttons: f32| {
+        let gap = ui.spacing().item_spacing.x;
+        let left = ui.min_rect().left() - (button + gap) * buttons;
+        left - transport_right >= TRANSPORT_GAP
+    };
+    let in_jam = app.jam.status != JamStatus::Out;
+    let jam = app.jam_available();
+    let friends = !(jam && in_jam) || fits(ui, 2.0);
+    if friends
+        && fits(ui, 1.0)
         && theme::icon_button(
             ui,
             Icon::Users,
@@ -1334,6 +1420,26 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
         .clicked()
     {
         app.actions.push(Action::ToggleFriendsPanel);
+    }
+    if jam
+        && fits(ui, 1.0)
+        && theme::icon_button(
+            ui,
+            Icon::BoomBox,
+            18.0,
+            if in_jam {
+                palette.accent
+            } else if app.jam.panel {
+                palette.text
+            } else {
+                palette.secondary
+            },
+            palette.text,
+            &gettext(app.locale, "Jam"),
+        )
+        .clicked()
+    {
+        app.actions.push(Action::Jam(JamAction::TogglePanel));
     }
     stream_badge(app, ui, now, transport_right);
 }

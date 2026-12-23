@@ -752,6 +752,7 @@ pub struct App {
     /// Friend activity takes the right panel's place, so at most one of the
     /// Queue, Lyrics and Friend activity is open.
     pub show_friends_panel: bool,
+    pub jam: jam::Jam,
     /// What friends last played. A refresh keeps the last answer on screen.
     pub friends: Loadable<Vec<crate::session_reads::FriendActivity>>,
     friends_in_flight: bool,
@@ -784,8 +785,8 @@ pub struct App {
     pub lastfm_connecting: std::sync::Arc<std::sync::Mutex<crate::lastfm::Connecting>>,
     /// The song Last.fm was last told is playing.
     lastfm_now_playing: Option<String>,
-    /// The song the Discord status shows.
-    discord_shown: Option<String>,
+    /// The song the Discord status shows, and the jam with how many are in it.
+    discord_shown: Option<(String, Option<(String, u32)>)>,
     pub softened_covers: crate::images::SoftenedCovers,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,
@@ -1538,6 +1539,7 @@ impl App {
             show_queue_panel: session.queue_open.unwrap_or(false),
             show_lyrics_panel: false,
             show_friends_panel: false,
+            jam: jam::Jam::default(),
             friends: Loadable::NotLoaded,
             friends_in_flight: false,
             friends_fetched_at: None,
@@ -5011,7 +5013,7 @@ impl App {
             {
                 self.refresh_queue(false);
             }
-            if self.show_friends_panel && !self.friends_in_flight {
+            if (self.show_friends_panel || self.jam.following.is_some()) && !self.friends_in_flight {
                 match self.friends_fetched_at.map(|at| at.elapsed()) {
                     Some(elapsed) if elapsed < FRIENDS_POLL => {
                         ctx.request_repaint_after(FRIENDS_POLL - elapsed);
@@ -12395,6 +12397,9 @@ impl App {
     }
 
     fn queue_album_tracks(&mut self, tracks: Vec<Track>, label: String) {
+        if self.jam_queue_tracks(&tracks) {
+            return;
+        }
         let pending_start = self.pending_queue_adds.len();
         let mut uris = Vec::new();
         for track in tracks {
@@ -13277,6 +13282,9 @@ impl App {
                     | Action::PlayFromRow { .. }
                     | Action::ShufflePlay(_)
             );
+        if self.jam_takes(&action, ctx) {
+            return;
+        }
         if self.soloist_waiting()
             && !held
             && matches!(
@@ -13719,7 +13727,9 @@ impl App {
                 }
                 if inserted > 0 {
                     self.session_dirty = true;
-                    self.queued_toast(inserted);
+                    if !self.jam_preloading() {
+                        self.queued_toast(inserted);
+                    }
                     self.resync_local_queue();
                 }
             }
@@ -14218,6 +14228,7 @@ impl App {
             Action::ToggleQueuePanel => {
                 self.show_queue_panel = !self.show_queue_panel;
                 if self.show_queue_panel {
+                    self.jam.panel = false;
                     self.show_lyrics_panel = false;
                     self.show_friends_panel = false;
                     self.refresh_queue(true);
@@ -14227,15 +14238,18 @@ impl App {
                 self.leave_lyrics_fullscreen(ctx);
                 self.show_lyrics_panel = !self.show_lyrics_panel;
                 if self.show_lyrics_panel {
+                    self.jam.panel = false;
                     self.show_queue_panel = false;
                     self.show_friends_panel = false;
                     self.lyrics_following = true;
                     self.request_lyrics();
                 }
             }
+            Action::Jam(action) => self.jam_action(action, ctx),
             Action::ToggleFriendsPanel => {
                 self.show_friends_panel = !self.show_friends_panel;
                 if self.show_friends_panel {
+                    self.jam.panel = false;
                     self.show_queue_panel = false;
                     self.show_lyrics_panel = false;
                     self.refresh_friends();
@@ -14267,6 +14281,7 @@ impl App {
                         self.show_lyrics_panel = true;
                     }
                     self.show_friends_panel = false;
+                    self.jam.panel = false;
                     self.lyrics_following = true;
                     self.lyrics_line_shown = None;
                     self.request_lyrics();
@@ -15341,6 +15356,7 @@ impl App {
         self.handle_control_commands();
         self.update_extras();
         self.sync_interface_font(ctx);
+        self.sync_jam(ctx);
         self.watch_idle(ctx);
         self.quit_when_asked(crate::terminate::requested());
         self.handle_events();
@@ -16073,6 +16089,7 @@ impl App {
             self.settings.winamp_window = true;
             self.settings_dirty = true;
         }
+        self.jam_quit();
         self.save_state();
         self.flush_files();
         self.backend.shutdown();
@@ -16732,6 +16749,7 @@ fn cover_error(locale: Locale, error: &crate::api::client::ApiError) -> String {
 }
 
 mod extras;
+pub mod jam;
 mod radio;
 
 /// A list read before the playback session is up may come from a personal

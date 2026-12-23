@@ -3,7 +3,8 @@
 use egui::{Frame, Margin, Sense, Vec2};
 
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::app::jam::{Following, JamAction};
+use crate::i18n::{Locale, gettext, ngettext};
 use crate::model::{Action, Loadable, Page};
 use crate::session_reads::FriendActivity;
 use crate::theme::{self, Icon, Palette};
@@ -17,6 +18,9 @@ const ROW_GAP: f32 = 18.0;
 /// `ICON_BUTTON_PAD`).
 const TITLE_INSET: i8 = 4;
 const CLOSE_GLYPH_INSET: i8 = 6;
+/// How recent a song still counts as playing when Spotify doesn't say who
+/// plays right now.
+const RECENT_MS: i64 = 10 * 60 * 1000;
 
 pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
@@ -71,6 +75,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             app.actions.push(Action::ToggleFriendsPanel);
         }
         ui.add_space(12.0);
+        along(app, ui);
         egui::ScrollArea::vertical()
             .id_salt("friends-panel-scroll")
             .auto_shrink([false, false])
@@ -85,6 +90,101 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         app.settings.queue_width = width;
         app.actions.push(Action::SettingsChanged);
     }
+}
+
+/// Who is listened along to, with a way to stop, and who listens along here.
+fn along(app: &mut App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    if let Some(following) = &app.jam.following {
+        let tip = following_tip(locale, following);
+        let stop = super::jam::strip(ui, palette.accent, &palette, |ui| {
+            egui::Sides::new()
+                .shrink_left()
+                .show(
+                    ui,
+                    |ui| {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        theme::icon(ui, Icon::Headphones, 16.0, palette.accent).on_hover_text(&tip);
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 1.0;
+                            ui.spacing_mut().interact_size.y = 0.0;
+                            theme::text(
+                                ui,
+                                gettext(locale, "Listening along with"),
+                                theme::regular(11.5),
+                                palette.secondary,
+                            )
+                            .on_hover_text(&tip);
+                            theme::text(ui, &following.name, theme::semibold(13.5), palette.text)
+                                .on_hover_text(&tip);
+                        });
+                    },
+                    |ui| {
+                        let stop =
+                            theme::soft_button(ui, &palette, None, &gettext(locale, "Stop"), false)
+                                .clicked();
+                        if !following.exact {
+                            theme::icon(ui, Icon::Info, 15.0, palette.secondary)
+                                .on_hover_text(&tip);
+                        }
+                        stop
+                    },
+                )
+                .1
+        });
+        if stop {
+            app.actions.push(Action::Jam(JamAction::StopListening));
+        }
+        ui.add_space(12.0);
+    }
+    if let Some(text) = listeners_text(locale, &app.jam.listeners) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            ui.add_space(f32::from(TITLE_INSET));
+            theme::icon(ui, Icon::Users, 15.0, palette.accent);
+            theme::text(ui, text, theme::medium(13.0), palette.text)
+                .on_hover_text(app.jam.listeners.join("\n"));
+        });
+        ui.add_space(14.0);
+    }
+}
+
+/// How closely `following` is kept in step.
+pub(super) fn following_tip(locale: Locale, following: &Following) -> String {
+    if following.exact {
+        gettext(locale, "You hear what {name} plays, in step with them")
+    } else {
+        gettext(
+            locale,
+            "Follows Spotify's activity, so it can be a few seconds behind",
+        )
+    }
+    .replace("{name}", &following.name)
+}
+
+/// Who listens along to what plays here, or nothing when nobody does.
+fn listeners_text(locale: Locale, listeners: &[String]) -> Option<String> {
+    match listeners {
+        [] => None,
+        [one] => Some(gettext(locale, "{name} listens along with you").replace("{name}", one)),
+        [first, rest @ ..] => Some(
+            ngettext(
+                locale,
+                "{name} and {count} other listen along with you",
+                "{name} and {count} others listen along with you",
+                rest.len() as u32,
+            )
+            .replace("{count}", &rest.len().to_string())
+            .replace("{name}", first),
+        ),
+    }
+}
+
+/// Whether a friend can be listened along to: they play right now, or did
+/// moments ago when the feed says that of nobody, as Spotify's older one.
+fn can_follow(friend: &FriendActivity, anyone_playing: bool, now_ms: i64) -> bool {
+    friend.playing || (!anyone_playing && now_ms - friend.timestamp_ms < RECENT_MS)
 }
 
 fn contents(app: &mut App, ui: &mut egui::Ui) {
@@ -134,6 +234,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
         ),
         Loadable::Loaded(friends) => {
             let now = jiff::Timestamp::now();
+            let anyone_playing = friends.iter().any(|friend| friend.playing);
             let mut picked = None;
             for friend in friends {
                 // Lined up with the header: the title's left edge and the
@@ -145,7 +246,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                     bottom: 0,
                 });
                 picked = picked.or(inset
-                    .show(ui, |ui| row(app, ui, &palette, friend, now))
+                    .show(ui, |ui| {
+                        let follow = app.settings.listen_along
+                            && can_follow(friend, anyone_playing, now.as_millisecond());
+                        row(app, ui, &palette, friend, now, follow)
+                    })
                     .inner);
                 ui.add_space(ROW_GAP);
             }
@@ -158,13 +263,14 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
 /// Hovering the avatar offers to play the song, or to pause it when it is
 /// the song playing here; the song, its artist and where it plays from open
 /// their pages. Someone listening right now has a dot on their avatar and
-/// bars in place of the time.
+/// bars in place of the time, and with `follow` a button to listen along.
 fn row(
     app: &App,
     ui: &mut egui::Ui,
     palette: &Palette,
     friend: &FriendActivity,
     now: jiff::Timestamp,
+    follow: bool,
 ) -> Option<Action> {
     let mut action = None;
     // Whether this song is the one here, and if so whether it plays.
@@ -328,6 +434,58 @@ fn row(
                     action = action.take().or(context);
                 });
             }
+            let followed = app
+                .jam
+                .following
+                .as_ref()
+                .filter(|following| following.user_uri == friend.user_uri);
+            if let Some(following) = followed {
+                ui.add_space(4.0);
+                // As tall as its button, so the words sit beside it.
+                ui.spacing_mut().interact_size.y = theme::icon_button_side(ui.ctx(), 18.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    let tip = following_tip(app.locale, following);
+                    let stop = gettext(app.locale, "Stop");
+                    theme::icon(ui, Icon::Headphones, 14.0, palette.accent);
+                    let room = ui.available_width() - theme::soft_button_width(ui, &stop) - 8.0;
+                    let words = widgets::ellipsized(
+                        ui,
+                        &gettext(app.locale, "Listening along"),
+                        theme::medium(12.5),
+                        palette.accent,
+                        room.max(20.0),
+                        1,
+                    );
+                    ui.add(egui::Label::new(words).selectable(false))
+                        .on_hover_text(tip);
+                    if theme::soft_button(ui, palette, None, &stop, false).clicked() {
+                        action = Some(Action::Jam(JamAction::StopListening));
+                    }
+                });
+            } else if follow {
+                ui.add_space(4.0);
+                let button = theme::soft_button(
+                    ui,
+                    palette,
+                    Some(Icon::Headphones),
+                    &gettext(app.locale, "Listen along"),
+                    false,
+                )
+                .on_hover_text(
+                    gettext(
+                        app.locale,
+                        "Hear what {name} plays, as they play it. They may see your name.",
+                    )
+                    .replace("{name}", &friend.user_name),
+                );
+                if button.clicked() {
+                    action = Some(Action::Jam(JamAction::ListenAlong {
+                        user_uri: friend.user_uri.clone(),
+                        name: friend.user_name.clone(),
+                    }));
+                }
+            }
         });
     });
     action
@@ -402,6 +560,53 @@ fn when(locale: crate::i18n::Locale, timestamp_ms: i64, now: jiff::Timestamp) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn friend(playing: bool, timestamp_ms: i64) -> FriendActivity {
+        FriendActivity {
+            user_uri: "spotify:user:mia".into(),
+            user_name: "Mia".into(),
+            image_url: None,
+            timestamp_ms,
+            playing,
+            track_uri: "spotify:track:1".into(),
+            track_name: "Song".into(),
+            artist_uri: None,
+            artist_name: "Artist".into(),
+            album_uri: None,
+            cover_url: None,
+            context_uri: None,
+            context_name: None,
+        }
+    }
+
+    /// The older feed never says who plays now, so there a song from the
+    /// last ten minutes counts; the live feed is taken at its word.
+    #[test]
+    fn only_friends_who_play_now_can_be_followed() {
+        let now = 100 * 60_000;
+        assert!(can_follow(&friend(true, 0), true, now));
+        assert!(!can_follow(&friend(false, now - 60_000), true, now));
+        assert!(can_follow(&friend(false, now - 9 * 60_000), false, now));
+        assert!(!can_follow(&friend(false, now - 11 * 60_000), false, now));
+    }
+
+    #[test]
+    fn listeners_are_named_or_counted() {
+        let names = |names: &[&str]| -> Option<String> {
+            let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
+            listeners_text(Locale::English, &names)
+        };
+        assert_eq!(names(&[]), None);
+        assert_eq!(names(&["Mia"]).unwrap(), "Mia listens along with you");
+        assert_eq!(
+            names(&["Mia", "Leo"]).unwrap(),
+            "Mia and 1 other listen along with you"
+        );
+        assert_eq!(
+            names(&["Mia", "Leo", "Sam"]).unwrap(),
+            "Mia and 2 others listen along with you"
+        );
+    }
 
     #[test]
     fn buddy_list_uris_open_their_pages() {

@@ -27,6 +27,7 @@ pub mod hyprland;
 pub mod i18n;
 pub mod idle;
 pub mod images;
+pub mod jam;
 pub mod lastfm;
 pub mod liked;
 pub mod limiter;

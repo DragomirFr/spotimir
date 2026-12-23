@@ -12,6 +12,8 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
         .map(|(keys, what)| format!("{keys} {}", gettext(locale, what).to_lowercase()))
         .collect::<Vec<_>>()
         .join(", ");
+    // Jam and exact listening along need the database this build knows.
+    let online = crate::jam::Config::load().is_some() || app.offline;
     let rows = [
         RowText::new(
             gettext(locale, "Cover background"),
@@ -78,6 +80,42 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
             ),
         )
         .when(cfg!(windows)),
+        RowText::new(
+            gettext(locale, "Jam"),
+            gettext(
+                locale,
+                "Hear the same song at the same moment as your friends, with one queue you all share and vote on. Its button is in the player bar.",
+            ),
+        )
+        .when(online),
+        RowText::new(
+            gettext(locale, "Your name in Jams"),
+            gettext(locale, "What the others in a Jam see."),
+        )
+        .when(online && app.settings.jam),
+        RowText::new(
+            gettext(locale, "Join button on Discord"),
+            gettext(
+                locale,
+                "While you host a Jam, anyone who sees your Discord status can join it. Needs Discord status.",
+            ),
+        )
+        .when(online && app.settings.jam && crate::discord::APPLICATION_ID.is_some()),
+        RowText::new(
+            gettext(locale, "Listen along"),
+            gettext(
+                locale,
+                "Show a Listen along button beside friends in Listening activity. It plays here what they play, and a friend who shares from Spotimir sees your name.",
+            ),
+        ),
+        RowText::new(
+            gettext(locale, "Let friends listen along with you"),
+            gettext(
+                locale,
+                "Your friends hear what you play more in step with you. While this is on, anybody who knows your Spotify user name can follow what you play.",
+            ),
+        )
+        .when(online),
     ];
     if !section_matches(needle, &title, &rows) {
         return false;
@@ -116,6 +154,28 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, needle: &str, changed: &mut
                 *changed |= screensaver_controls(app, ui);
             });
         }
+        filtered_row(ui, &palette, needle, &title, &rows[8], |ui| {
+            let label = rows[8].title.clone();
+            *changed |= widgets::switch(ui, &palette, &label, &mut app.settings.jam).changed();
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[9], |ui| {
+            crate::ui::jam::name_edit(app, ui, "settings-jam-name", 180.0);
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[10], |ui| {
+            let label = rows[10].title.clone();
+            *changed |=
+                widgets::switch(ui, &palette, &label, &mut app.settings.discord_join).changed();
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[11], |ui| {
+            let label = rows[11].title.clone();
+            *changed |=
+                widgets::switch(ui, &palette, &label, &mut app.settings.listen_along).changed();
+        });
+        filtered_row(ui, &palette, needle, &title, &rows[12], |ui| {
+            let label = rows[12].title.clone();
+            *changed |=
+                widgets::switch(ui, &palette, &label, &mut app.settings.share_listening).changed();
+        });
         if cfg!(windows) {
             filtered_row(ui, &palette, needle, &title, &rows[1], |ui| {
                 let label = rows[1].title.clone();

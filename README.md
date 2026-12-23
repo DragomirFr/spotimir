@@ -45,8 +45,41 @@ Spotify name and logo are trademarks of Spotify AB.
   a friend's on the window to use it.
 - **Screensaver** in Spotimir extras (Windows): the cover, a clock and the
   visualizer, full screen, when nobody touches the computer for a while.
+- **Jam:** start one, send friends the code, and everybody hears the same song
+  at the same moment, each from their own Spotimir and Premium account. Add
+  songs to a shared queue, vote them up, vote to skip, react, and pass the
+  host's controls on. With Discord status on, friends can join from there.
+- **Listen along** beside a friend in Listening activity plays what they play.
+  It is closest when they let others listen along in Spotimir extras (off
+  until switched on); otherwise it follows Spotify's own listening activity,
+  some seconds behind.
 - Updates come from this repository's releases, signed with Spotimir's own
   key. `packaging/windows/release.py` makes them.
+
+## What Jam and Listen along share
+
+Both go through a Firebase Realtime Database that belongs to this project.
+Nothing is sent until you start or join a Jam, listen along to somebody, or
+let others listen along to you. No Spotify sign-in, password or email is ever
+sent, and no audio.
+
+- **In a Jam:** the name you chose, the songs played and queued, votes and
+  reactions. Anybody who joins with the code can see them. A Jam is deleted
+  when it ends, or can be a day after its host was last seen if it was cut off.
+- **When others may listen along to you:** the song you play and its position,
+  under a scrambled form of your Spotify user name. Anybody who knows that
+  user name can follow it, so switch it on only if you don't mind that.
+- **When you listen along to somebody:** your name, which only they can read.
+- **Any of these:** Firebase itself sees your IP address and a random number
+  that stands for this copy of Spotimir. The project's owner can read all of
+  the database.
+
+Nothing proves to the database whose Spotify account is whose, so somebody
+could share music in another person's name. Spotimir stops following it when
+Spotify shows that friend playing something else.
+
+Forks need their own project: make one, deploy `firebase/` to it, and put its
+address and web key in `src/jam/mod.rs`.
 
 ## Build
 

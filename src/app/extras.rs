@@ -525,6 +525,9 @@ impl App {
             .as_ref()
             .filter(|now| now.playing && self.settings.discord_status)
             .map(|now| now.uri.clone());
+        // Who is in the jam changes the status as a new song does.
+        let party = self.jam_party();
+        let key = key.map(|uri| (uri, party.clone()));
         if key == self.discord_shown {
         } else if self.settings.discord_status {
             self.discord_shown = key;
@@ -540,6 +543,9 @@ impl App {
                         .clone()
                         .filter(|url| url.starts_with("https://")),
                     span: Some((started, started + i64::from(now.duration_ms / 1000))),
+                    party: party.as_ref().map(|(code, size)| {
+                        crate::discord::Party::new(code, *size, crate::jam::MOST_MEMBERS as u32)
+                    }),
                 }
             }));
         } else {
