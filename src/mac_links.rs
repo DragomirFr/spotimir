@@ -68,8 +68,8 @@ mod mac_impl {
     );
 
     fn deliver(text: &str) {
-        let Some(uri) = crate::link::parse(text) else {
-            log::warn!("not a Spotify link: {text}");
+        let Some(uri) = crate::link::opened(text) else {
+            log::warn!("not a link Spotimir opens");
             return;
         };
         let Ok(sink) = SINK.lock() else {

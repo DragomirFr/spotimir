@@ -4,7 +4,8 @@
 //!
 //! Every shape Spotify hands out comes back as the one canonical URI,
 //! `spotify:<kind>:<id>` or `spotify:search:<encoded query>`, or nothing
-//! when it is not something the app can open.
+//! when it is not something the app can open. A Jam's link is told apart from
+//! those by [`opened`] and [`jam_code`].
 
 /// Resource pages. Search links carry text instead of a resource id.
 const KINDS: [&str; 7] = [
@@ -161,6 +162,58 @@ pub fn search_query(text: &str) -> Option<String> {
     (!query.chars().any(char::is_control)).then(|| query.into_owned())
 }
 
+/// The page a Jam's link opens. The code goes after the `#`, which browsers
+/// keep to themselves, so the site's server never sees it.
+const JAM_PAGE: &str = "https://www.dragomir.xyz/spotimir/jam#";
+/// The start of a Jam's link once the app has it, and of the address the
+/// page opens Spotimir with.
+const JAM_URI: &str = "spotimir:jam:";
+
+/// The link friends are sent to join the Jam with `code`.
+pub fn jam_link(code: &str) -> String {
+    match code.split_at_checked(4) {
+        Some((start, end)) if !end.is_empty() => format!("{JAM_PAGE}{start}-{end}"),
+        _ => format!("{JAM_PAGE}{code}"),
+    }
+}
+
+/// The code in a Jam's link: the page's address, or what the page opens
+/// Spotimir with. `None` for anything else, or when the code can't be one.
+pub fn jam_code(text: &str) -> Option<String> {
+    let text = text.trim();
+    let after = |start: &str| {
+        text.get(..start.len())
+            .filter(|found| found.eq_ignore_ascii_case(start))
+            .map(|_| &text[start.len()..])
+    };
+    let code = [JAM_URI, "spotimir://jam/"]
+        .into_iter()
+        .find_map(after)
+        .or_else(|| {
+            let (page, code) = text.split_once('#')?;
+            let page = page
+                .strip_prefix("https://")
+                .or_else(|| page.strip_prefix("http://"))
+                .unwrap_or(page)
+                .to_ascii_lowercase();
+            let page = page.split('?').next()?.trim_end_matches('/');
+            matches!(
+                page,
+                "www.dragomir.xyz/spotimir/jam" | "dragomir.xyz/spotimir/jam"
+            )
+            .then_some(code)
+        })?;
+    crate::jam::net::normal_code(code.trim_end_matches('/'))
+}
+
+/// What a link handed to the app opens, in its one canonical form: a page of
+/// Spotify's as [`parse`] makes it, or `spotimir:jam:<code>`.
+pub fn opened(text: &str) -> Option<String> {
+    jam_code(text)
+        .map(|code| format!("{JAM_URI}{code}"))
+        .or_else(|| parse(text))
+}
+
 /// The path of a web address split at slashes, its query and fragment
 /// dropped, empty segments (a trailing slash) with them.
 fn path_segments(rest: &str) -> Vec<&str> {
@@ -187,6 +240,49 @@ fn is_id(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_jams_link_gives_its_code_in_every_shape() {
+        let link = jam_link("K7QXM2PD");
+        assert_eq!(link, "https://www.dragomir.xyz/spotimir/jam#K7QX-M2PD");
+        for text in [
+            link.as_str(),
+            "https://dragomir.xyz/spotimir/jam/#k7qxm2pd",
+            "www.dragomir.xyz/spotimir/jam?utm_source=x#K7QX-M2PD",
+            "spotimir:jam:K7QXM2PD",
+            "SPOTIMIR:jam:k7qx-m2pd",
+            "spotimir://jam/K7QXM2PD/",
+        ] {
+            assert_eq!(jam_code(text).as_deref(), Some("K7QXM2PD"), "{text}");
+            assert_eq!(opened(text).as_deref(), Some("spotimir:jam:K7QXM2PD"));
+            // Only what is handed to the app may open one, not Spotify's data.
+            assert_eq!(parse(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn what_only_looks_like_a_jams_link_is_refused() {
+        for text in [
+            "",
+            "spotimir:jam:",
+            "spotimir:jam:K7QXM2P",
+            "spotimir:jam:K7QXM2PDD",
+            "spotimir:jam:K7QXM2P0",
+            "spotimir:jam:K7QXM2PD --demo",
+            "spotimir:quit",
+            "https://www.dragomir.xyz/spotimir/jam",
+            "https://www.dragomir.xyz/spotimir#K7QX-M2PD",
+            "https://dragomir.xyz.example.com/spotimir/jam#K7QX-M2PD",
+            "https://example.com/spotimir/jam#K7QX-M2PD",
+            "日本語日本語日本語",
+        ] {
+            assert_eq!(opened(text), None, "{text:?}");
+        }
+        assert_eq!(
+            opened("spotify:track:4uLU6hMCjMI75M1A2tKUQC").as_deref(),
+            Some("spotify:track:4uLU6hMCjMI75M1A2tKUQC")
+        );
+    }
 
     #[test]
     fn liked_songs_uri_percent_encodes_a_non_ascii_user_id() {

@@ -30,6 +30,7 @@
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>spotify</string>
+                <string>spotimir</string>
             </array>
             <key>CFBundleTypeRole</key><string>Viewer</string>
         </dict>

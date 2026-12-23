@@ -5023,7 +5023,8 @@ impl App {
             {
                 self.refresh_queue(false);
             }
-            if (self.show_friends_panel || self.jam.following.is_some()) && !self.friends_in_flight {
+            if (self.show_friends_panel || self.jam.following.is_some()) && !self.friends_in_flight
+            {
                 match self.friends_fetched_at.map(|at| at.elapsed()) {
                     Some(elapsed) if elapsed < FRIENDS_POLL => {
                         ctx.request_repaint_after(FRIENDS_POLL - elapsed);
@@ -5074,7 +5075,7 @@ impl App {
                 let query = self.search.query.trim().to_string();
                 // A pasted link waits for Enter rather than being searched
                 // for as words.
-                if crate::link::parse(&query).is_none() {
+                if crate::link::opened(&query).is_none() {
                     self.run_typed_search(query);
                 }
             } else {
@@ -13405,9 +13406,13 @@ impl App {
             Action::OpenLink(uri) => {
                 // The window first: a link is the user asking for the
                 // app, signed in or not, and the page follows when it can.
-                self.prerelease_request = None;
-                self.pending_link = Some(uri);
-                self.open_pending_link();
+                if let Some(code) = crate::link::jam_code(&uri) {
+                    self.jam_invited(code);
+                } else {
+                    self.prerelease_request = None;
+                    self.pending_link = Some(uri);
+                    self.open_pending_link();
+                }
                 self.actions.push(Action::ShowWindow);
             }
             Action::Back => {
@@ -14132,7 +14137,7 @@ impl App {
                 self.search.query = query.clone();
                 self.search.typed_at = None;
                 // A link pasted into the field opens what it points at.
-                if typed && let Some(uri) = crate::link::parse(&query) {
+                if typed && let Some(uri) = crate::link::opened(&query) {
                     self.actions.push(Action::OpenLink(uri));
                     return;
                 }

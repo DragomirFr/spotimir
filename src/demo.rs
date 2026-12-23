@@ -1529,6 +1529,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // The Jam panel before a jam, as its host, and as a guest, and
             // a friend listened along to.
             "jam-out" => app.jam.panel = true,
+            "jam-invite" => {
+                app.jam.panel = true;
+                app.jam.invited = Some("K7QXM2PD".into());
+            }
             "jam" => demo_jam(app, true),
             "jam-guest" => demo_jam(app, false),
             "listen-along" => {

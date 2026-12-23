@@ -122,10 +122,13 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
                     bottom: 8,
                 }),
             egui::Vec2b::new(false, true),
-            |ui| match (app.jam.status, shown) {
-                (JamStatus::Out, _) => outside(app, ui),
-                (_, Some(room)) => inside(app, ui, room),
-                (_, None) => entering(app, ui),
+            |ui| {
+                invitation(app, ui);
+                match (app.jam.status, shown) {
+                    (JamStatus::Out, _) => outside(app, ui),
+                    (_, Some(room)) => inside(app, ui, room),
+                    (_, None) => entering(app, ui),
+                }
             },
         );
         if let Some(room) = shown {
@@ -142,6 +145,60 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         app.settings.queue_width = width;
         app.actions.push(Action::SettingsChanged);
     }
+}
+
+/// The question a jam's link asks.
+fn invitation(app: &mut App, ui: &mut egui::Ui) {
+    let Some(code) = app.jam.invited.clone() else {
+        return;
+    };
+    let palette = app.palette;
+    let locale = app.locale;
+    let elsewhere = app.jam.status != JamStatus::Out;
+    card(&palette).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.spacing_mut().item_spacing.y = 4.0;
+        theme::text(
+            ui,
+            gettext(locale, "Join this Jam?"),
+            theme::bold(16.0),
+            palette.text,
+        );
+        theme::text(
+            ui,
+            group_code(&code),
+            theme::semibold(14.0),
+            palette.secondary,
+        );
+        let text = if elsewhere {
+            gettext(
+                locale,
+                "You'll leave the Jam you're in. The others will see your name.",
+            )
+        } else {
+            gettext(
+                locale,
+                "You'll hear what everybody there hears, and they'll see your name.",
+            )
+        };
+        paragraph(ui, &text, 13.0, palette.secondary);
+        ui.add_space(6.0);
+        let join = if elsewhere {
+            gettext(locale, "Leave and join")
+        } else {
+            gettext(locale, "Join Jam")
+        };
+        if wide_button(ui, &join).clicked() {
+            app.actions.push(Action::Jam(JamAction::AcceptInvite));
+        }
+        ui.vertical_centered(|ui| {
+            if theme::soft_button(ui, &palette, None, &gettext(locale, "Not now"), false).clicked()
+            {
+                app.actions.push(Action::Jam(JamAction::DeclineInvite));
+            }
+        });
+    });
+    ui.add_space(8.0);
 }
 
 /// Before a jam: what it is, a button to start one, and a code to join one.
@@ -181,7 +238,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui) {
         app.actions.push(Action::Jam(JamAction::Start));
     }
     ui.add_space(20.0);
-    heading(ui, &palette, &gettext(locale, "Join with a code"));
+    heading(ui, &palette, &gettext(locale, "Join with a code or link"));
     ui.add_space(6.0);
     join_box(app, ui);
     ui.add_space(20.0);
@@ -424,6 +481,18 @@ fn code_card(app: &mut App, ui: &mut egui::Ui, alone: bool, locked: bool) {
             app.actions.push(Action::Jam(JamAction::CopyCode));
             ui.data_mut(|data| data.insert_temp(copied_id, time));
         }
+        ui.add_space(6.0);
+        if theme::soft_button(
+            ui,
+            &palette,
+            Some(Icon::Link),
+            &gettext(locale, "Copy link"),
+            false,
+        )
+        .clicked()
+        {
+            app.actions.push(Action::Jam(JamAction::CopyLink));
+        }
         if copied || copy {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(500));
@@ -434,7 +503,7 @@ fn code_card(app: &mut App, ui: &mut egui::Ui, alone: bool, locked: bool) {
                 ui,
                 &gettext(
                     locale,
-                    "Send it to friends. They type it into their own Jam panel.",
+                    "Send friends the link, or the code to type into their own Jam panel.",
                 ),
                 12.5,
                 palette.secondary,
@@ -1389,6 +1458,9 @@ fn tidy_code(text: &str) -> String {
             .map(|letter| letter.to_ascii_uppercase())
             .collect()
     };
+    if let Some(code) = text.split_whitespace().find_map(crate::link::jam_code) {
+        return code;
+    }
     let all = letters(text);
     if all.len() <= CODE_LETTERS {
         return all;
@@ -1622,6 +1694,40 @@ mod tests {
         assert_eq!(tidy_code("Come and join my Jam: K7QX-M2PD"), "K7QXM2PD");
         assert_eq!(tidy_code("abcd-efghij"), "ABCDEFGH");
         assert_eq!(tidy_code("ab"), "AB");
+        assert_eq!(
+            tidy_code("Join in: https://www.dragomir.xyz/spotimir/jam#K7QX-M2PD (Spotimir)"),
+            "K7QXM2PD"
+        );
+    }
+
+    #[test]
+    fn an_opened_link_is_answered_in_the_panel() {
+        let (ctx, mut app) = test_app("invited");
+        app.jam.invited = Some("K7QXM2PD".into());
+        let nodes = draw(&ctx, &mut app);
+        let join = labelled(&nodes, Role::Button, "Join Jam").unwrap().clone();
+        click(&ctx, &mut app, &join);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::Jam(JamAction::AcceptInvite)]
+        ));
+        let no = labelled(&nodes, Role::Button, "Not now").unwrap().clone();
+        click(&ctx, &mut app, &no);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::Jam(JamAction::DeclineInvite)]
+        ));
+
+        enter(&mut app, room("me", "Mia"));
+        app.jam.invited = Some("K7QXM2PD".into());
+        let nodes = draw(&ctx, &mut app);
+        assert!(labelled(&nodes, Role::Button, "Leave and join").is_some());
+        let copy = labelled(&nodes, Role::Button, "Copy link").unwrap().clone();
+        click(&ctx, &mut app, &copy);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::Jam(JamAction::CopyLink)]
+        ));
     }
 
     /// Long names and titles are cut short instead of widening the panel, in

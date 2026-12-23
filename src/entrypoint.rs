@@ -12,7 +12,7 @@ struct Cli {
     control: Option<Control>,
 
     /// A Spotify link to open: spotify:track:…, or an open.spotify.com
-    /// address. The running Spotimir opens it when there is one, which
+    /// address, or a link to a Jam. The running Spotimir opens it when there is one, which
     /// is how the desktop hands links over.
     #[arg(value_name = "LINK")]
     link: Option<String>,
@@ -393,10 +393,10 @@ pub(crate) fn run() -> eframe::Result<()> {
     let link = cli
         .link
         .as_deref()
-        .map(|text| match spotimir::link::parse(text) {
+        .map(|text| match spotimir::link::opened(text) {
             Some(uri) => uri,
             None => {
-                eprintln!("not a Spotify link: {text}");
+                eprintln!("not a Spotify or Jam link: {text}");
                 std::process::exit(2);
             }
         });

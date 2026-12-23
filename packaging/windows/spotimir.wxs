@@ -190,6 +190,13 @@
           <RegistryValue Key="shell\open\command" Type="string" Value='"[#SpotimirExe]" "%1"'
             KeyPath="yes" />
         </RegistryKey>
+        <!-- A Jam's link (spotimir:jam:…), which its page on the web opens. -->
+        <RegistryKey Root="HKCU" Key="Software\Classes\$(Identity)" ForceDeleteOnUninstall="yes">
+          <RegistryValue Type="string" Value="URL:Spotimir link" />
+          <RegistryValue Name="URL Protocol" Type="string" Value="" />
+          <RegistryValue Key="DefaultIcon" Type="string" Value='"[#SpotimirExe]",0' />
+          <RegistryValue Key="shell\open\command" Type="string" Value='"[#SpotimirExe]" "%1"' />
+        </RegistryKey>
         <!-- Settings > Apps > Default apps lists Spotimir for spotify: links. -->
         <RegistryKey Root="HKCU" Key="Software\$(Identity)\Capabilities" ForceDeleteOnUninstall="yes">
           <RegistryValue Name="ApplicationName" Type="string" Value="$(Identity)" />

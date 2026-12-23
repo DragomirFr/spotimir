@@ -342,7 +342,7 @@ fn parse(line: &str) -> Option<Request> {
                 query: search_text(query)?,
             }
         }
-        ("open-link", Some(link)) => ControlCommand::OpenLink(crate::link::parse(link)?),
+        ("open-link", Some(link)) => ControlCommand::OpenLink(crate::link::opened(link)?),
         ("transfer", Some(id)) => ControlCommand::Transfer(device_id(id)?),
         ("nowplaying", None) => return Some(Request::NowPlaying),
         ("devices", None) => return Some(Request::Devices),
@@ -510,6 +510,10 @@ mod tests {
         assert!(command(&format!("play-uri spotify:{}", "x".repeat(200))).is_none());
         assert!(command("transfer ../secrets").is_none());
         assert!(command("transfer").is_none());
+        assert_eq!(
+            command("open-link spotimir:jam:K7QXM2PD"),
+            Some(ControlCommand::OpenLink("spotimir:jam:K7QXM2PD".into()))
+        );
         assert!(command("open-link https://example.com/track/x").is_none());
         assert!(command("open-link spotify:user:someone").is_none());
         assert!(command("open-link").is_none());

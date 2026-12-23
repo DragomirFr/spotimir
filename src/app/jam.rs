@@ -19,6 +19,10 @@ pub enum JamAction {
     Leave,
     End,
     CopyCode,
+    CopyLink,
+    /// Join the jam a link was opened for, out of the one here if need be.
+    AcceptInvite,
+    DeclineInvite,
     Remove(String),
     Vote {
         key: String,
@@ -73,6 +77,11 @@ pub struct Jam {
     /// Why the last jam ended or couldn't be entered.
     pub trouble: Option<Trouble>,
     pub code_draft: String,
+    /// The code of the jam whose link was opened, until it is answered: a
+    /// page can open a link by itself, so it never joins unasked.
+    pub invited: Option<String>,
+    /// The jam to join once this one is left.
+    join_next: Option<String>,
     pub following: Option<Following>,
     /// Who listens along to this account now.
     pub listeners: Vec<String>,
@@ -307,9 +316,12 @@ impl App {
                     self.show_queue_panel = false;
                     self.show_lyrics_panel = false;
                     self.show_friends_panel = false;
+                } else {
+                    self.jam.invited = None;
                 }
             }
             JamAction::Start => {
+                self.jam.invited = None;
                 if self.jam_enter(ctx) {
                     self.jam_send(Send::Create {
                         name: self.jam_name(),
@@ -318,6 +330,7 @@ impl App {
                 }
             }
             JamAction::Join(code) => {
+                self.jam.invited = None;
                 if self.jam_enter(ctx) {
                     self.jam_send(Send::Join {
                         code,
@@ -325,7 +338,30 @@ impl App {
                     });
                 }
             }
-            JamAction::Leave => self.jam_send(Send::Leave),
+            JamAction::Leave => {
+                self.jam.join_next = None;
+                self.jam_send(Send::Leave);
+            }
+            JamAction::AcceptInvite => {
+                if let Some(code) = self.jam.invited.take() {
+                    if self.jam.status == JamStatus::Out {
+                        self.jam_action(JamAction::Join(code), ctx);
+                    } else {
+                        self.jam.join_next = Some(code);
+                        self.jam_send(Send::Leave);
+                    }
+                }
+            }
+            JamAction::DeclineInvite => self.jam.invited = None,
+            JamAction::CopyLink => {
+                if !self.jam.code.is_empty() {
+                    ctx.copy_text(crate::link::jam_link(&self.jam.code));
+                    self.toast(gettext(
+                        self.locale,
+                        "Copied the link. Send it to your friends.",
+                    ));
+                }
+            }
             JamAction::End => self.jam_send(Send::End),
             JamAction::CopyCode => {
                 if !self.jam.code.is_empty() {
@@ -383,6 +419,32 @@ impl App {
             JamAction::Preload(item) => self.jam_put_next(*item, ctx),
         }
         ctx.request_repaint();
+    }
+
+    /// A jam's link was opened: the panel asks whether to join it.
+    pub(super) fn jam_invited(&mut self, code: String) {
+        if !self.jam_available() {
+            self.toast(gettext(
+                self.locale,
+                "Jams are switched off. Switch them on in Settings to join.",
+            ));
+            return;
+        }
+        self.jam.panel = true;
+        self.show_queue_panel = false;
+        self.show_lyrics_panel = false;
+        self.show_friends_panel = false;
+        if self.jam.status != JamStatus::Out && self.jam.code == code {
+            self.jam.invited = None;
+            self.toast(gettext(self.locale, "You're already in this Jam."));
+            return;
+        }
+        self.jam.trouble = None;
+        self.jam.invited = Some(code);
+        // A skin's window has no panel to ask in.
+        if self.settings.winamp_window {
+            self.actions.push(Action::ToggleWinampWindow);
+        }
     }
 
     fn stop_following(&mut self) {
@@ -480,6 +542,8 @@ impl App {
         }
         if !self.settings.jam {
             self.jam.panel = false;
+            self.jam.invited = None;
+            self.jam.join_next = None;
         }
         if !self.settings.listen_along {
             self.stop_following();
@@ -492,6 +556,11 @@ impl App {
             .unwrap_or_default();
         for event in events {
             self.jam_event(event);
+        }
+        if self.jam.status == JamStatus::Out
+            && let Some(code) = self.jam.join_next.take()
+        {
+            self.jam_action(JamAction::Join(code), ctx);
         }
         self.share_listening(ctx);
         self.jam_looked_up(ctx);
@@ -1778,6 +1847,70 @@ mod tests {
             ..Default::default()
         });
         app.local.playback = Playback::Playing;
+    }
+
+    fn invite(app: &mut App, code: &str) {
+        app.actions
+            .push(Action::OpenLink(format!("spotimir:jam:{code}")));
+        app.apply_actions(&egui::Context::default());
+    }
+
+    #[test]
+    fn a_jams_link_asks_before_joining() {
+        let mut app = app();
+        app.offline = true;
+        app.show_queue_panel = true;
+        invite(&mut app, "K7QXM2PD");
+        assert_eq!(app.jam.invited.as_deref(), Some("K7QXM2PD"));
+        assert!(app.jam.panel && !app.show_queue_panel);
+        assert_eq!(app.jam.status, JamStatus::Out);
+        assert!(
+            app.jam.sent.borrow().is_empty(),
+            "nothing is joined unasked"
+        );
+        assert_eq!(app.pending_link, None, "it isn't a page of Spotify's");
+
+        app.jam_action(JamAction::DeclineInvite, &egui::Context::default());
+        assert_eq!(app.jam.invited, None);
+        assert!(app.jam.sent.borrow().is_empty());
+
+        // Closing the panel is a no as well.
+        invite(&mut app, "K7QXM2PD");
+        app.jam_action(JamAction::TogglePanel, &egui::Context::default());
+        assert_eq!(app.jam.invited, None);
+    }
+
+    #[test]
+    fn a_link_to_another_jam_leaves_this_one_first() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        app.offline = true;
+        enter(&mut app, "guest", Rules::default());
+        invite(&mut app, "ABCD2345");
+        assert_eq!(app.jam.invited, None, "already in that one");
+
+        invite(&mut app, "K7QXM2PD");
+        app.jam_action(JamAction::AcceptInvite, &ctx);
+        assert!(matches!(app.jam.sent.borrow().as_slice(), [Send::Leave]));
+        assert_eq!(app.jam.join_next.as_deref(), Some("K7QXM2PD"));
+        app.sync_jam(&ctx);
+        assert!(app.jam.join_next.is_some(), "still on its way out");
+
+        app.jam_event(crate::jam::Event::Left(None));
+        app.sync_jam(&ctx);
+        assert_eq!(app.jam.join_next, None);
+        // There is no connection in a test, so the try itself fails.
+        assert_eq!(app.jam.trouble, Some(Trouble::Offline));
+    }
+
+    #[test]
+    fn a_link_does_nothing_while_jams_are_off() {
+        let mut app = app();
+        app.offline = true;
+        app.settings.jam = false;
+        invite(&mut app, "K7QXM2PD");
+        assert_eq!(app.jam.invited, None);
+        assert!(!app.jam.panel);
     }
 
     /// What Spotify says Mia plays.

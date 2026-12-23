@@ -99,6 +99,11 @@ Root: HKCU; Subkey: "Software\Classes\Spotimir.spotify"; ValueType: string; Valu
 Root: HKCU; Subkey: "Software\Classes\Spotimir.spotify"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Spotimir.spotify\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"",0"
 Root: HKCU; Subkey: "Software\Classes\Spotimir.spotify\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
+; A Jam's link (spotimir:jam:…), which its page on the web opens.
+Root: HKCU; Subkey: "Software\Classes\{#AppIdentity}"; ValueType: string; ValueName: ""; ValueData: "URL:Spotimir link"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\{#AppIdentity}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\{#AppIdentity}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"",0"
+Root: HKCU; Subkey: "Software\Classes\{#AppIdentity}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
 Root: HKCU; Subkey: "Software\{#AppIdentity}\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\{#AppIdentity}\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "A native Spotify client"
 Root: HKCU; Subkey: "Software\{#AppIdentity}\Capabilities\URLAssociations"; ValueType: string; ValueName: "spotify"; ValueData: "Spotimir.spotify"

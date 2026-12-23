@@ -11,4 +11,4 @@ Keywords=spotify;music;player;streaming;spotimir;
 Icon=spotimir
 StartupNotify=true
 StartupWMClass=spotimir
-MimeType=x-scheme-handler/spotify;
+MimeType=x-scheme-handler/spotify;x-scheme-handler/spotimir;

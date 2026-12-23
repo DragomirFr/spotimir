@@ -511,6 +511,7 @@ fastframe_icons::icons! {
         Eye => "eye",
         EyeOff => "eye-off",
         ExternalLink => lucide "external-link",
+        Link => "link",
         Gamepad => "gamepad-2",
         Globe => "globe",
         GripVertical => "grip-vertical",

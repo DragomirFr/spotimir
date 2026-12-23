@@ -1127,7 +1127,7 @@ fn is_here(member: &Member, now: ServerMs) -> bool {
 
 /// The code as the database knows it, from however it was typed; `None` when
 /// it can't be one.
-fn normal_code(typed: &str) -> Option<String> {
+pub(crate) fn normal_code(typed: &str) -> Option<String> {
     let code: String = typed
         .chars()
         .filter(|letter| {

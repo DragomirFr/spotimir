@@ -45,7 +45,7 @@ Spotify name and logo are trademarks of Spotify AB.
   a friend's on the window to use it.
 - **Screensaver** in Spotimir extras (Windows): the cover, a clock and the
   visualizer, full screen, when nobody touches the computer for a while.
-- **Jam:** start one, send friends the code, and everybody hears the same song
+- **Jam:** start one, send friends the link or the code, and everybody hears the same song
   at the same moment, each from their own Spotimir and Premium account. Play
   a playlist or an album together, or add songs to a shared queue, vote them
   up, vote to skip, react, and pass the host's controls on. With Discord status on, friends can join from there.
@@ -64,8 +64,10 @@ let others listen along to you. No Spotify sign-in, password or email is ever
 sent, and no audio.
 
 - **In a Jam:** the name you chose, the songs played and queued, votes and
-  reactions. Anybody who joins with the code can see them. A Jam is deleted
+  reactions. Anybody who joins with the link or code can see them. A Jam is deleted
   when it ends, or can be a day after its host was last seen if it was cut off.
+  A Jam's link opens a page on dragomir.xyz that hands the code to Spotimir;
+  the code stays in the browser and isn't sent to the site.
 - **When others may listen along to you:** the song you play and its position,
   under a scrambled form of your Spotify user name. Anybody who knows that
   user name can follow it, so switch it on only if you don't mind that.
