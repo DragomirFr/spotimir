@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use serde::Deserialize;
 
+use super::rhythm::Wish;
 use super::shm::Ring;
 use crate::vis::AudioTap;
 
@@ -62,6 +63,8 @@ struct Running {
     fps: u32,
     seconds: u32,
     scale: u32,
+    /// How it was last told to follow the beat.
+    wish: Wish,
     /// The song last told to the window, which overlays a change.
     song: Option<Vec<String>>,
 }
@@ -169,22 +172,29 @@ impl Host {
             fps,
             seconds,
             scale,
+            wish: Wish::default(),
             song: None,
         });
     }
 
     /// Sends new settings to the window, if they changed.
-    pub fn update(&mut self, fps: u32, seconds: u32, scale: u32) {
+    pub fn update(&mut self, fps: u32, seconds: u32, scale: u32, wish: Wish) {
         let Some(running) = &mut self.running else {
             return;
         };
-        if running.fps == fps && running.seconds == seconds && running.scale == scale {
+        if (running.fps, running.seconds, running.scale, running.wish)
+            == (fps, seconds, scale, wish)
+        {
             return;
         }
         running.fps = fps;
         running.seconds = seconds;
         running.scale = scale;
-        let line = format!("{{\"fps\":{fps},\"seconds\":{seconds},\"scale\":{scale}}}\n");
+        running.wish = wish;
+        let Wish { strength, lag } = wish;
+        let line = format!(
+            "{{\"fps\":{fps},\"seconds\":{seconds},\"scale\":{scale},\"strength\":{strength},\"lag\":{lag}}}\n"
+        );
         if running.stdin.write_all(line.as_bytes()).is_err() {
             // The child is gone; the next poll will report it closed.
             self.tap.set_shm(None);

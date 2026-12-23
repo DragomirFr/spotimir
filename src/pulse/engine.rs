@@ -639,9 +639,13 @@ impl Engine {
                 gl.use_program(Some(finish.program));
                 finish.pair(gl, "uRes", view.width_px as f32, view.height_px as f32);
                 finish.float(gl, "uTime", frame.time);
-                finish.float(gl, "uKick", frame.moment.kick);
-                finish.float(gl, "uDrop", frame.moment.drop);
-                finish.float(gl, "uWild", frame.wild);
+                let jolt = frame.jolt;
+                finish.float(gl, "uPunch", jolt.punch);
+                finish.pair(gl, "uShift", jolt.shift[0], jolt.shift[1]);
+                finish.float(gl, "uTilt", jolt.tilt);
+                finish.float(gl, "uHue", jolt.hue);
+                finish.float(gl, "uFlash", jolt.glow);
+                finish.float(gl, "uSplit", jolt.split);
                 finish.float(gl, "uLight", frame.light);
                 finish.texture(gl, "uPicture", 0, Some(picture));
                 for (unit, name) in ["uGlow0", "uGlow1", "uGlow2"].into_iter().enumerate() {

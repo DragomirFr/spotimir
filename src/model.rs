@@ -1575,6 +1575,8 @@ pub enum Action {
     /// How long each MilkDrop preset plays, in seconds.
     SetMilkdropSeconds(u32),
     SetMilkdropScale(u32),
+    /// How strongly MilkDrop follows the beat: 0 not, 1 gently, 2 strongly, 3 wildly.
+    SetMilkdropBeat(u32),
     /// How many frames a second the MilkDrop window draws; 0 is uncapped.
     SetMilkdropFps(u32),
     OpenMilkdropFolder,

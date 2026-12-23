@@ -13,6 +13,8 @@ use eframe::glow::{self, HasContext};
 use projectm_sys as pm;
 
 use super::CROSSFADE_SECONDS;
+use super::lens::Lens;
+use crate::pulse::beat::Jolt;
 
 /// One running projectM and the framebuffer its frames are copied
 /// through.
@@ -20,6 +22,10 @@ pub struct Engine {
     handle: pm::projectm_handle,
     gl: Arc<glow::Context>,
     copy: Option<Copy>,
+    /// Where a frame read back is drawn through the lens.
+    bent: Option<Copy>,
+    lens: Option<Lens>,
+    jolt: Jolt,
     seconds: u32,
 }
 
@@ -107,8 +113,11 @@ impl Engine {
         }
         let engine = Self {
             handle,
+            lens: Lens::new(&gl),
             gl,
             copy: None,
+            bent: None,
+            jolt: Jolt::default(),
             seconds,
         };
         engine.set_texture_dirs(texture_dirs);
@@ -137,6 +146,18 @@ impl Engine {
             // SAFETY: a live handle.
             unsafe { pm::projectm_set_preset_duration(self.handle, f64::from(seconds)) };
         }
+    }
+
+    /// How the next frames are thrown about by the beat.
+    pub fn set_jolt(&mut self, jolt: Jolt) {
+        self.jolt = jolt;
+    }
+
+    /// The lens, when there is one and something for it to do.
+    fn lens(&self) -> Option<&Lens> {
+        self.lens
+            .as_ref()
+            .filter(|_| self.jolt != Jolt::default())
     }
 
     /// Loads a preset, fading into it or cutting straight to it. One that
@@ -232,18 +253,24 @@ impl Engine {
             );
             gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(copy.framebuffer));
             gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, target);
-            gl.blit_framebuffer(
-                0,
-                0,
-                w,
-                h,
-                left,
-                bottom,
-                left + full_w,
-                bottom + full_h,
-                glow::COLOR_BUFFER_BIT,
-                glow::NEAREST,
-            );
+            if let Some(lens) = self.lens() {
+                gl.viewport(left, bottom, full_w, full_h);
+                let blocks = (scale > 1).then_some([inner_w, inner_h]);
+                lens.draw(gl, copy.texture, self.jolt, blocks);
+            } else {
+                gl.blit_framebuffer(
+                    0,
+                    0,
+                    w,
+                    h,
+                    left,
+                    bottom,
+                    left + full_w,
+                    bottom + full_h,
+                    glow::COLOR_BUFFER_BIT,
+                    glow::NEAREST,
+                );
+            }
             gl.bind_framebuffer(glow::FRAMEBUFFER, target);
             // The window is see-through wherever its alpha says so; the
             // picture is not, whatever a preset wrote there.
@@ -267,6 +294,10 @@ impl Engine {
             .is_none_or(|copy| (copy.width, copy.height) != (width, height))
         {
             self.resize(width, height);
+            if let Some(old) = self.bent.take() {
+                old.free(&self.gl);
+            }
+            self.bent = Copy::new(&self.gl, width, height);
         }
         let Some(copy) = &self.copy else {
             return;
@@ -282,6 +313,11 @@ impl Engine {
             pm::projectm_opengl_render_frame_fbo(self.handle, copy.framebuffer.0.get());
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(copy.framebuffer));
             gl.disable(glow::SCISSOR_TEST);
+            if let (Some(lens), Some(bent)) = (self.lens(), &self.bent) {
+                gl.bind_framebuffer(glow::FRAMEBUFFER, Some(bent.framebuffer));
+                gl.viewport(0, 0, w, h);
+                lens.draw(gl, copy.texture, self.jolt, None);
+            }
             // The picture is opaque, whatever a preset wrote in its alpha.
             gl.color_mask(false, false, false, true);
             gl.clear_color(0.0, 0.0, 0.0, 1.0);
@@ -301,19 +337,25 @@ impl Engine {
     }
 
     fn resize(&mut self, width: u32, height: u32) {
-        let gl = Arc::clone(&self.gl);
-        // SAFETY: the context is current; the old objects are this
-        // engine's own.
+        // SAFETY: the context is current and the handle live.
         unsafe {
             pm::projectm_set_window_size(self.handle, width as usize, height as usize);
-            if let Some(old) = self.copy.take() {
-                gl.delete_framebuffer(old.framebuffer);
-                gl.delete_texture(old.texture);
-            }
+        }
+        if let Some(old) = self.copy.take() {
+            old.free(&self.gl);
+        }
+        self.copy = Copy::new(&self.gl, width, height);
+    }
+}
+
+impl Copy {
+    fn new(gl: &glow::Context, width: u32, height: u32) -> Option<Self> {
+        // SAFETY: the context is current; plain GL calls on new objects.
+        unsafe {
             let (Ok(texture), Ok(framebuffer)) = (gl.create_texture(), gl.create_framebuffer())
             else {
                 log::warn!("MilkDrop could not make a framebuffer for its picture");
-                return;
+                return None;
             };
             gl.bind_texture(glow::TEXTURE_2D, Some(texture));
             gl.tex_image_2d(
@@ -327,16 +369,16 @@ impl Engine {
                 glow::UNSIGNED_BYTE,
                 glow::PixelUnpackData::Slice(None),
             );
-            gl.tex_parameter_i32(
-                glow::TEXTURE_2D,
-                glow::TEXTURE_MIN_FILTER,
-                glow::NEAREST as i32,
-            );
-            gl.tex_parameter_i32(
-                glow::TEXTURE_2D,
-                glow::TEXTURE_MAG_FILTER,
-                glow::NEAREST as i32,
-            );
+            // Smooth for the lens, which looks between pixels. Copies from
+            // one framebuffer to another choose for themselves.
+            for (what, how) in [
+                (glow::TEXTURE_MIN_FILTER, glow::LINEAR),
+                (glow::TEXTURE_MAG_FILTER, glow::LINEAR),
+                (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
+                (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
+            ] {
+                gl.tex_parameter_i32(glow::TEXTURE_2D, what, how as i32);
+            }
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(framebuffer));
             gl.framebuffer_texture_2d(
                 glow::FRAMEBUFFER,
@@ -346,12 +388,20 @@ impl Engine {
                 0,
             );
             gl.bind_texture(glow::TEXTURE_2D, None);
-            self.copy = Some(Copy {
+            Some(Self {
                 framebuffer,
                 texture,
                 width,
                 height,
-            });
+            })
+        }
+    }
+
+    fn free(self, gl: &glow::Context) {
+        // SAFETY: the context is current and the objects are this copy's.
+        unsafe {
+            gl.delete_framebuffer(self.framebuffer);
+            gl.delete_texture(self.texture);
         }
     }
 }
@@ -362,10 +412,12 @@ impl Drop for Engine {
         // handle is live, and the objects are this engine's own.
         unsafe {
             pm::projectm_destroy(self.handle);
-            if let Some(copy) = self.copy.take() {
-                self.gl.delete_framebuffer(copy.framebuffer);
-                self.gl.delete_texture(copy.texture);
-            }
+        }
+        for copy in [self.copy.take(), self.bent.take()].into_iter().flatten() {
+            copy.free(&self.gl);
+        }
+        if let Some(lens) = self.lens.take() {
+            lens.free(&self.gl);
         }
     }
 }

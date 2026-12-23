@@ -19,6 +19,7 @@ use egui::{ColorImage, TextureHandle, TextureOptions};
 
 use super::frames::{self, Frames};
 use super::offscreen::NO_GRAPHICS;
+use super::rhythm::Wish;
 use super::shm::Ring;
 use crate::vis::AudioTap;
 
@@ -103,6 +104,8 @@ pub struct Stream {
     opened: bool,
     /// The last start found no presets in the folder.
     no_presets: bool,
+    /// How the picture follows the beat.
+    wish: Wish,
     /// What to answer in a test of what is drawn over the picture.
     #[cfg(test)]
     pub(crate) answer: Option<Picture>,
@@ -131,6 +134,7 @@ impl Stream {
             glow: 0.0,
             opened: false,
             no_presets: false,
+            wish: Wish::default(),
             #[cfg(test)]
             answer: None,
         }
@@ -195,6 +199,11 @@ impl Stream {
             Some(texture) => Picture::Frame(texture.id()),
             None => Picture::Waiting,
         }
+    }
+
+    /// How the picture is to follow the beat from the next tick.
+    pub fn follow(&mut self, wish: Wish) {
+        self.wish = wish;
     }
 
     /// Whether the picture came on since the last call, after not being
@@ -265,6 +274,7 @@ impl Stream {
             Phase::Running(running) => {
                 if wanted {
                     running.frames.pace(fps, seconds);
+                    running.frames.follow(self.wish);
                     running.frames.freeze(frozen);
                 } else {
                     self.stop();

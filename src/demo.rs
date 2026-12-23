@@ -2203,6 +2203,14 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.local.playback = crate::player::Playback::Playing;
                 app.actions.push(crate::model::Action::EnterImmersive);
             }
+            "lyrics-drums" => {
+                app.demo_lyrics_milkdrop(true);
+                app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+                play_here(app);
+                app.local.playback = crate::player::Playback::Playing;
+                demo_drums(app);
+                app.actions.push(crate::model::Action::EnterImmersive);
+            }
             "lyrics-milkdrop" | "lyrics-art" => {
                 app.demo_lyrics_milkdrop(surface == "lyrics-milkdrop");
                 app.lyrics = Loadable::Loaded(Some(sample_lyrics()));

@@ -5211,6 +5211,7 @@ impl App {
         let fps = crate::power::milkdrop_fps(self.power.conditions(), self.settings.milkdrop_fps);
         let seconds = self.settings.milkdrop_seconds;
         let scale = self.settings.milkdrop_scale.max(1);
+        let wish = self.milkdrop_wish();
         // Track metadata shown when the song changes.
         let song = self.now_playing().filter(|now| !now.resuming).map(|now| {
             // Title, artist, and album.
@@ -5230,7 +5231,7 @@ impl App {
                 if !host.is_running() {
                     host.open(&presets, size, pos, fullscreen, fps, seconds, scale);
                 }
-                host.update(fps, seconds, scale);
+                host.update(fps, seconds, scale, wish);
                 host.song(song);
             } else if host.is_running() {
                 host.close();
@@ -5259,6 +5260,15 @@ impl App {
         // Poll the child while the main window is otherwise idle.
         if self.settings.milkdrop_open {
             ctx.request_repaint_after(std::time::Duration::from_millis(300));
+        }
+    }
+
+    /// How MilkDrop is to follow the beat.
+    #[cfg(feature = "milkdrop")]
+    fn milkdrop_wish(&self) -> crate::milkdrop::rhythm::Wish {
+        crate::milkdrop::rhythm::Wish {
+            strength: self.settings.milkdrop_beat,
+            lag: self.visualizer_lag() as u32,
         }
     }
 
@@ -5394,11 +5404,15 @@ impl App {
         if self.winamp.demo_sounding {
             self.winamp.tap.push(&crate::demo::demo_sound(), 1.0);
         }
+        #[cfg(feature = "demo")]
+        self.demo_drums();
+        let wish = self.milkdrop_wish();
         // Behind the lyrics the picture holds still with the music. Anywhere
         // else it is a visualizer like the others, and they keep moving.
         let frozen =
             self.milkdrop_behind_lyrics() && !self.now_playing().is_some_and(|now| now.playing);
         if let Some(stream) = &mut self.milkdrop_pane {
+            stream.follow(wish);
             stream.tick(&presets, fps, seconds, frozen);
         }
     }
@@ -15057,6 +15071,10 @@ impl App {
             }
             Action::SetMilkdropScale(scale) => {
                 self.settings.milkdrop_scale = scale.clamp(1, 4);
+                self.settings_dirty = true;
+            }
+            Action::SetMilkdropBeat(strength) => {
+                self.settings.milkdrop_beat = strength.min(3);
                 self.settings_dirty = true;
             }
             Action::OpenMilkdropFolder => self.open_folder(self.dirs.milkdrop_dir()),

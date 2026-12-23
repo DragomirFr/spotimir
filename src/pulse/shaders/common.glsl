@@ -89,7 +89,7 @@ float past(float x, float ago) {
 // Moves on by one with every beat: fast off the beat, then resting.
 float hop(float beats) { return floor(beats) + 1.0 - pow(1.0 - fract(beats), 4.0); }
 // 1 on the beat, gone before the next.
-float thump() { return exp(-4.5 * fract(uBeat)) * mix(0.35, 1.0, uSure); }
+float thump() { return max(exp(-4.5 * fract(uBeat)) * mix(0.35, 1.0, uSure), uKick) * (0.6 + 0.9 * uWild); }
 
 vec2 toUv(vec2 p) { return p * vec2(uRes.y / uRes.x, 1.0) * 0.5 + 0.5; }
 vec2 toP(vec2 uv) { return (uv * 2.0 - 1.0) * vec2(uRes.x / uRes.y, 1.0); }

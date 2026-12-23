@@ -19,6 +19,7 @@ use super::Presets;
 use super::child::{Args, prepare_frame};
 use super::engine::Engine;
 use super::frames::Frames;
+use super::rhythm::Rhythm;
 use super::shm::Ring;
 
 /// How long the app may go without showing the picture before the child
@@ -37,6 +38,7 @@ pub(super) const NO_GRAPHICS: i32 = 3;
 struct Pump {
     ring: Ring,
     cursor: u64,
+    rhythm: Rhythm,
     frames: Frames,
     folder: PathBuf,
     presets: Presets,
@@ -54,6 +56,7 @@ impl Pump {
         Self {
             ring,
             cursor: 0,
+            rhythm: Rhythm::new(),
             frames,
             folder: args.presets.clone(),
             presets: Presets::new(),
@@ -111,6 +114,8 @@ impl Pump {
             self.seconds,
             &self.ring,
             &mut self.cursor,
+            &mut self.rhythm,
+            self.frames.wish(),
         );
         // Nothing to draw for until the app has measured its pane, and
         // nothing worth showing before a preset plays.

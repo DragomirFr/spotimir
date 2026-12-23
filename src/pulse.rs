@@ -84,6 +84,7 @@ pub struct Frame {
     /// The scene to get ready for.
     pub coming: usize,
     pub moment: Moment,
+    pub jolt: beat::Jolt,
     pub wave: [f32; WAVE],
     pub time: f32,
     pub seconds: f32,
@@ -401,7 +402,8 @@ impl Pulse {
             seed: self.director.seed,
             leaving: self.director.leaving(self.moment.beat),
             coming: self.director.coming,
-            moment: self.moment,
+            jolt: self.moment.jolt(look.wild),
+            moment: lively(self.moment, look.wild),
             wave: steady_wave(tap, lag, sounding),
             // Kept small: a graphics card counts in single precision.
             time: (self.time % 3600.0) as f32 + 1.0,
@@ -473,6 +475,19 @@ impl Pulse {
             callback: Arc::new(callback),
         }))
     }
+}
+
+/// The moment as the scenes get it: hits harder, and the spectrum with more
+/// between its quiet and its loud, the wilder it is to be.
+fn lively(mut moment: Moment, wild: f32) -> Moment {
+    let harder = 0.6 + 0.75 * wild;
+    moment.kick *= harder;
+    moment.snare *= harder;
+    let lift = 1.0 + 0.3 * wild * moment.pulse().min(1.0);
+    for band in &mut moment.bands {
+        *band = (band.powf(1.0 + 0.25 * wild) * (1.0 + 0.1 * wild) * lift).min(1.25);
+    }
+    moment
 }
 
 /// The wave being heard, starting where it rises through the middle so it

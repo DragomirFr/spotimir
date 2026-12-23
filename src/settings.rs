@@ -546,6 +546,9 @@ pub struct Settings {
     pub milkdrop_screen_hz: u32,
     /// The picture's inner resolution: 1 full, 2 half, 4 quarter.
     pub milkdrop_scale: u32,
+    /// How strongly MilkDrop follows the beat: 0 not, 1 gently, 2 strongly,
+    /// 3 wildly.
+    pub milkdrop_beat: u32,
     /// The MilkDrop window fills the screen.
     pub milkdrop_fullscreen: bool,
     /// The MilkDrop panel's height in the mini player, in skin pixels.
@@ -705,6 +708,7 @@ impl Default for Settings {
             milkdrop_fps: crate::milkdrop::DEFAULT_FPS,
             milkdrop_screen_hz: 0,
             milkdrop_scale: 1,
+            milkdrop_beat: 3,
             milkdrop_fullscreen: false,
             milkdrop_panel_height: 232,
             lyrics_milkdrop: false,

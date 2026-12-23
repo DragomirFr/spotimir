@@ -29,7 +29,7 @@ impl App {
     }
 
     /// In a demo, plays drums into the visualisers.
-    fn demo_drums(&mut self) -> bool {
+    pub(super) fn demo_drums(&mut self) -> bool {
         #[cfg(feature = "demo")]
         if let Some((from, drums)) = &mut self.pulse.demo {
             let rate = crate::pulse::beat::RATE;

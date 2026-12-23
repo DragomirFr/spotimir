@@ -20,6 +20,8 @@ use std::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, Ordering, fence};
 use egui::Color32;
 use memmap2::MmapMut;
 
+use super::rhythm::Wish;
+
 /// The longest side of a pane's frame, in pixels. A pane or window bigger than
 /// this is scaled up: every frame crosses the process boundary and the
 /// graphics card twice, and MilkDrop has never needed the pixels.
@@ -63,6 +65,10 @@ struct Header {
     /// Not zero while the picture holds still, as it does while music is
     /// paused behind full screen lyrics.
     frozen: AtomicU32,
+    /// How strongly to follow the beat, and how far behind the newest
+    /// sample the speakers are.
+    strength: AtomicU32,
+    lag: AtomicU32,
 }
 
 const _: () = assert!(std::mem::size_of::<Header>() <= HEADER);
@@ -195,6 +201,22 @@ impl Frames {
         let header = self.header();
         header.fps.store(fps, Ordering::Relaxed);
         header.seconds.store(seconds, Ordering::Relaxed);
+    }
+
+    /// Sets how the picture follows the beat.
+    pub fn follow(&self, wish: Wish) {
+        let header = self.header();
+        header.strength.store(wish.strength, Ordering::Relaxed);
+        header.lag.store(wish.lag, Ordering::Relaxed);
+    }
+
+    /// How the picture is to follow the beat, as last set.
+    pub fn wish(&self) -> Wish {
+        let header = self.header();
+        Wish {
+            strength: header.strength.load(Ordering::Relaxed),
+            lag: header.lag.load(Ordering::Relaxed),
+        }
     }
 
     /// The size frames are wanted at, once the app has said, within the
@@ -366,6 +388,11 @@ mod tests {
         assert_eq!(child.take_steps(), 0, "each step is taken once");
         app.pace(30, 12);
         assert_eq!(child.paced(), (30, 12));
+        app.follow(Wish {
+            strength: 1,
+            lag: 7,
+        });
+        assert_eq!((child.wish().strength, child.wish().lag), (1, 7));
         app.beat();
         assert_eq!(child.beats(), 1);
         std::fs::remove_file(&path).unwrap();

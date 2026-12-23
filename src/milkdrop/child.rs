@@ -28,8 +28,9 @@ use winit::window::{Fullscreen, ResizeDirection, Window, WindowId};
 
 use super::engine::Engine;
 use super::overlay::{Backing, Overlay, Place, Row, Span};
+use super::rhythm::{self, Rhythm, Wish};
 use super::shm::Ring;
-use super::{DEFAULT_FPS, DEFAULT_SECONDS, LAG, MIN_SIZE, Presets, Request};
+use super::{DEFAULT_FPS, DEFAULT_SECONDS, MIN_SIZE, Presets, Request};
 
 /// What the child is told to do, on stdin, as one JSON object per line.
 #[derive(Debug, Default, Deserialize)]
@@ -37,6 +38,9 @@ struct Control {
     fps: Option<u32>,
     seconds: Option<u32>,
     scale: Option<u32>,
+    /// How strongly to follow the beat, and how far behind the speakers are.
+    strength: Option<u32>,
+    lag: Option<u32>,
     /// The playing song, as lines to overlay when it changes.
     song: Option<Vec<String>>,
     close: Option<bool>,
@@ -196,6 +200,8 @@ struct Child {
     args: Args,
     ring: Ring,
     cursor: u64,
+    rhythm: Rhythm,
+    wish: Wish,
     presets: Presets,
     live: Option<Live>,
     song: Option<Vec<String>>,
@@ -239,6 +245,8 @@ impl Child {
             args,
             ring,
             cursor: 0,
+            rhythm: Rhythm::new(),
+            wish: Wish::default(),
             presets: Presets::new(),
             live: None,
             song: None,
@@ -363,6 +371,8 @@ impl Child {
             self.seconds,
             &self.ring,
             &mut self.cursor,
+            &mut self.rhythm,
+            self.wish,
         );
         let size = live.window.inner_size();
         live.engine.render(
@@ -485,6 +495,12 @@ impl ApplicationHandler<Control> for Child {
         }
         if let Some(seconds) = control.seconds {
             self.seconds = seconds;
+        }
+        if let Some(strength) = control.strength {
+            self.wish.strength = strength;
+        }
+        if let Some(lag) = control.lag {
+            self.wish.lag = lag;
         }
         if control.close == Some(true) {
             self.close(event_loop);
@@ -958,6 +974,7 @@ fn frames_per_second(drawn: &[Instant]) -> f32 {
 /// What every frame does before drawing, window or not: moves through the
 /// presets and hands the engine the sound since the last frame. Done each
 /// frame, so a finished listing is picked up without a wake.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn prepare_frame(
     engine: &mut Engine,
     presets: &mut Presets,
@@ -965,17 +982,27 @@ pub(super) fn prepare_frame(
     seconds: u32,
     ring: &Ring,
     cursor: &mut u64,
+    rhythm: &mut Rhythm,
+    wish: Wish,
 ) {
+    let lag = wish.lag as usize;
+    let cue = rhythm.listen(ring, lag);
     presets.refresh(folder, None);
     if presets.current().is_none() && presets.count() > 0 {
         presets.next(false);
     }
-    presets.advance(Instant::now(), seconds);
+    if wish.strength == rhythm::OFF {
+        presets.advance(Instant::now(), seconds);
+    } else {
+        presets.advance_with(Instant::now(), seconds, cue);
+    }
     engine.set_seconds(seconds);
     if let Some(Request::Load { path, smooth }) = presets.take_request() {
         engine.load(&path, smooth);
     }
-    let frames = ring.since(cursor, LAG);
+    let mut frames = ring.since(cursor, lag);
+    rhythm.shape(&mut frames, wish.strength);
+    engine.set_jolt(rhythm.jolt(wish.strength));
     engine.feed_frames(&frames);
 }
 

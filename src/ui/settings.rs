@@ -2338,6 +2338,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 .collect::<Vec<_>>()
                 .join(" "),
         ),
+        RowText::new(
+            gettext(locale, "Follow the beat"),
+            gettext(
+                locale,
+                "The picture jumps, tips and flashes on each beat, and presets change as a bar begins or the song drops. Choose Gently or Off if flashing bothers you. Needs music that plays on this computer.",
+            ),
+        ),
     ];
     if visualizers && section_matches(&needle, "MilkDrop", &milkdrop_rows) {
         any_visible = true;
@@ -2394,6 +2401,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 });
                 ui.add_space(10.0);
             }
+            filtered_row(ui, &palette, &needle, "MilkDrop", &milkdrop_rows[6], |ui| {
+                let current = app.settings.milkdrop_beat;
+                let picked = widgets::wrapped_chips(
+                    ui,
+                    &palette,
+                    &[
+                        (0, &gettext(locale, "Off")),
+                        (1, &gettext(locale, "Gently")),
+                        (2, &gettext(locale, "Strongly")),
+                        (3, &gettext(locale, "Wildly")),
+                    ],
+                    current,
+                );
+                if let Some(strength) = picked {
+                    app.actions.push(Action::SetMilkdropBeat(strength));
+                }
+            });
             filtered_row(ui, &palette, &needle, "MilkDrop", &milkdrop_rows[2], |ui| {
                 let mut seconds = app.settings.milkdrop_seconds.clamp(2, 300);
                 let changed = setting_slider(

@@ -40,6 +40,11 @@ pub mod pane;
 #[cfg(feature = "milkdrop")]
 pub mod shm;
 
+#[cfg(feature = "milkdrop")]
+mod lens;
+#[cfg(feature = "milkdrop")]
+pub mod rhythm;
+
 /// How long a preset plays before the next fades in.
 pub const DEFAULT_SECONDS: u32 = 10;
 /// How many frames a second the window draws by default.
@@ -97,6 +102,22 @@ pub const CROSSFADE_SECONDS: f64 = 2.7;
 /// How far behind the newest sample the picture runs: the same lag as the
 /// analyser, so the picture and the speaker agree.
 pub use crate::vis::LAG;
+/// How long a preset plays before a drop may cut it short.
+const SHORTEST_BEFORE_DROP: Duration = Duration::from_secs(4);
+/// How long a preset waits for a bar to begin once its turn is over.
+const LONGEST_BAR: Duration = Duration::from_secs(5);
+
+/// What the song does at this moment that a preset can change on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Cue {
+    /// The beat is known, so waiting for a bar makes sense.
+    pub steady: bool,
+    /// A bar begins.
+    pub bar: bool,
+    /// The bass is back after a break.
+    pub drop: bool,
+}
+
 /// How long a listing of the folder is trusted.
 const LISTED_FRESH: Duration = Duration::from_secs(30);
 /// How deep into the folder presets are looked for: packs come in a folder
@@ -251,6 +272,21 @@ impl Presets {
         let turn = Duration::from_secs(seconds.into()).max(fade);
         if !self.locked && now.saturating_duration_since(self.started) >= turn {
             self.next(false);
+        }
+    }
+
+    /// The same, but in time with the song: a preset whose turn is over goes
+    /// as the next bar begins, and a drop cuts straight to a new one.
+    pub fn advance_with(&mut self, now: Instant, seconds: u32, cue: Cue) {
+        let played = now.saturating_duration_since(self.started);
+        let turn = Duration::from_secs(seconds.into());
+        if self.locked {
+            return;
+        }
+        if cue.drop && played >= SHORTEST_BEFORE_DROP.max(turn / 2) {
+            self.next(true);
+        } else if !cue.steady || cue.bar || played >= turn + LONGEST_BAR {
+            self.advance(now, seconds);
         }
     }
 

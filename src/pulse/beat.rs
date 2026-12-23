@@ -94,6 +94,55 @@ impl Default for Moment {
     }
 }
 
+/// How a whole picture is thrown about for one frame, whatever it shows. All
+/// zero leaves it alone.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Jolt {
+    /// How far it jumps at the viewer, as a part of its size.
+    pub punch: f32,
+    /// How far it is knocked aside, as a part of its size.
+    pub shift: [f32; 2],
+    /// How far it tips over, and how far its colours turn, in radians.
+    pub tilt: f32,
+    pub hue: f32,
+    /// How much brighter it gets, or darker.
+    pub glow: f32,
+    /// How far the colours come apart at the edges.
+    pub split: f32,
+}
+
+impl Moment {
+    /// 1 as a beat falls, fading until the next. The kicks make it; between
+    /// them the count goes on, softer, so a song whose drums are quiet or
+    /// away for a bar still has one.
+    pub fn pulse(&self) -> f32 {
+        let sure = ((self.sure - 0.2) * 2.0).clamp(0.0, 1.0);
+        let counted = (-5.0 * self.beat.fract() as f32).exp() * sure * 0.7;
+        self.kick.max(counted * self.loud())
+    }
+
+    fn loud(&self) -> f32 {
+        (self.energy * 2.5).min(1.0)
+    }
+
+    /// The jolt of this moment, `much` times the usual.
+    pub fn jolt(&self, much: f32) -> Jolt {
+        let pulse = self.pulse();
+        // One way on this beat, the other on the next.
+        let side = if self.beat.rem_euclid(2.0) < 1.0 { 1.0 } else { -1.0 };
+        let way = (self.beat * 2.0).floor().rem_euclid(64.0) as f32 * 2.4;
+        let knock = much * (0.012 * self.snare + 0.02 * self.drop);
+        Jolt {
+            punch: (much * (0.10 * pulse + 0.12 * self.drop)).min(0.4),
+            shift: [knock * way.cos(), knock * way.sin()],
+            tilt: much * side * (0.030 * pulse + 0.02 * self.drop),
+            hue: much * side * 0.30 * pulse,
+            glow: much * (0.60 * pulse + 0.30 * self.drop - 0.12 * self.loud()),
+            split: much * (0.006 * pulse + 0.010 * self.snare + 0.014 * self.drop),
+        }
+    }
+}
+
 pub struct Tracker {
     fft: Fft,
     /// Samples not looked at yet, after the half window kept from before.

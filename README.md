@@ -43,6 +43,8 @@ Spotify name and logo are trademarks of Spotify AB.
   and moves with them. Fourteen scenes drawn on the graphics card change on the
   first beat of a bar. It can also play behind the app, behind full screen
   lyrics or as the screensaver. It follows music that plays on this computer.
+- **MilkDrop on the beat:** its presets hear each kick harder, the picture jumps
+  with it, and presets change on a bar or a drop. How strongly is a setting.
 - **Thirty ready-made themes** and more to make your own: round or square
   corners, your own picture behind see-through panels, which player bar buttons
   show, what Home says and more, in Settings > Make it yours.
