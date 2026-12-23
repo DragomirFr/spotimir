@@ -890,8 +890,16 @@ impl App {
             && uri.as_deref() != Some(play.song.uri.as_str())
             && uri.as_deref() != play.next.as_ref().map(|next| next.uri.as_str())
         {
-            self.backend.player(PlayerCommand::Toggle);
-            self.optimistic_playing = Some((false, Instant::now()));
+            self.toggle_play();
+            return false;
+        }
+        // Soloist can't load a song paused: the one before is only stopped,
+        // and the right one starts when the jam goes on.
+        if !play.playing && uri.as_deref() != Some(play.song.uri.as_str()) && self.jam_on_soloist()
+        {
+            if playing && !loading {
+                self.toggle_play();
+            }
             return false;
         }
         let fix = self.jam.sync.step(
@@ -935,10 +943,67 @@ impl App {
         }
     }
 
+    /// Whether this computer plays through Soloist. Spotify may refuse the
+    /// built-in player every song on such an account, so the jam must not
+    /// load anything there. A device the host chose stays theirs, and so
+    /// does the built-in player while it really plays.
+    fn jam_on_soloist(&self) -> bool {
+        self.settings.soloist_enabled
+            && !self.local.is_active()
+            && (!self.jam_host()
+                || self.targets_own_soloist()
+                || matches!(self.target(), Target::Local))
+    }
+
+    /// Plays one song through Soloist, which may still be starting.
+    fn play_on_soloist(&mut self, song: &Song, position_ms: u32) {
+        let mut request = PlayRequest::tracks(vec![song.uri.clone()]);
+        // From its very start Soloist would go on with songs like it, which
+        // only the host's computer may choose.
+        request.position_ms = if self.jam_host() {
+            position_ms
+        } else {
+            position_ms.max(1)
+        };
+        self.jam.awaited = Some((song.uri.clone(), Instant::now()));
+        let device_id = self
+            .soloist_device_id
+            .clone()
+            .filter(|_| !self.soloist_waiting());
+        let Some(device_id) = device_id else {
+            // Held until Soloist is there, as any other play is.
+            self.play_request(request, false);
+            return;
+        };
+        self.supersede_play_search();
+        self.played_row = None;
+        self.resume_load = None;
+        self.queued_play = None;
+        self.selected_device = Some(device_id.clone());
+        self.pending_remote_position = None;
+        self.expect_track(song.uri.clone(), position_ms);
+        self.backend.api(ApiRequest::Remote {
+            action: RemoteAction::Play,
+            device_id: Some(device_id),
+            play: Some(request),
+            position_ms: 0,
+            percent: 0,
+            flag: false,
+            repeat: String::new(),
+        });
+        self.optimistic_playing = Some((true, Instant::now()));
+    }
+
     /// Plays one song on this computer, whatever device was playing before.
     fn play_here(&mut self, song: &Song, position_ms: u32, play: bool) {
         // Loading a song leaves queued ones in place, so it would play again.
         self.jam_unload_next();
+        if self.jam_on_soloist() {
+            if play {
+                self.play_on_soloist(song, position_ms);
+            }
+            return;
+        }
         let mut request = PlayRequest::tracks(vec![song.uri.clone()]);
         request.position_ms = position_ms;
         // The host stays on the device they chose; a guest hears it here.
@@ -1730,6 +1795,129 @@ mod tests {
             sent(&app).is_empty(),
             "a guest changes nothing by following"
         );
+    }
+
+    /// Soloist is this computer's player, signed in and found.
+    fn on_soloist(app: &mut App) {
+        app.settings.soloist_enabled = true;
+        app.soloist_status = crate::soloist::Status::Ready {
+            name: "owned".into(),
+            version: "test".into(),
+            expires: u64::MAX,
+        };
+        app.soloist_device_id = Some("own".into());
+    }
+
+    fn loads(app: &App) -> usize {
+        app.backend
+            .take_player_commands()
+            .iter()
+            .filter(|command| matches!(command, PlayerCommand::Load(_)))
+            .count()
+    }
+
+    /// Spotify may refuse the built-in player every key on such an account:
+    /// with Soloist chosen, guests, hosts and listeners along play there.
+    #[test]
+    fn a_jam_plays_through_soloist_when_that_is_the_player() {
+        let ctx = egui::Context::default();
+        for me in ["guest", "host"] {
+            let mut app = app();
+            on_soloist(&mut app);
+            enter(&mut app, me, Rules::default());
+            if let Some(play) = app.jam.room.as_mut().and_then(|room| room.play.as_mut()) {
+                play.by = "somebody".into();
+            }
+            app.sync_jam(&ctx);
+            assert_eq!(loads(&app), 0, "{me}: nothing for the built-in player");
+            let plays = app.backend.take_remote_play_requests();
+            let [
+                ApiRequest::Remote {
+                    device_id,
+                    play: Some(play),
+                    ..
+                },
+            ] = plays.as_slice()
+            else {
+                panic!("{me}: {} plays", plays.len());
+            };
+            assert_eq!(device_id.as_deref(), Some("own"));
+            assert_eq!(play.uris, [A]);
+            assert!((60_000..64_000).contains(&play.position_ms));
+            assert!(app.targets_own_soloist());
+            app.sync_jam(&ctx);
+            assert!(
+                app.backend.take_remote_play_requests().is_empty(),
+                "asked once"
+            );
+        }
+
+        let mut app = app();
+        on_soloist(&mut app);
+        app.jam.following = Some(Following {
+            user_uri: "spotify:user:mia".into(),
+            name: "Mia".into(),
+            exact: false,
+        });
+        app.friends = mia_plays(B);
+        app.sync_jam(&ctx);
+        assert_eq!(loads(&app), 0);
+        assert_eq!(app.backend.take_remote_play_requests().len(), 1);
+    }
+
+    #[test]
+    fn a_jam_waits_for_soloist_instead_of_using_the_built_in_player() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        app.settings.soloist_enabled = true;
+        app.soloist_onboarding = crate::settings::SoloistOnboarding::Complete;
+        app.soloist_settled = true;
+        app.soloist_status = crate::soloist::Status::Starting;
+        enter(&mut app, "guest", Rules::default());
+        app.sync_jam(&ctx);
+        assert_eq!(loads(&app), 0);
+        assert!(app.backend.take_remote_play_requests().is_empty());
+        assert!(app.queued_play.is_some(), "held until Soloist is there");
+    }
+
+    #[test]
+    fn a_paused_jam_starts_nothing_on_soloist() {
+        let ctx = egui::Context::default();
+        let mut app = app();
+        on_soloist(&mut app);
+        enter(&mut app, "guest", Rules::default());
+        let play = |app: &mut App, playing| {
+            let now = app.jam_now();
+            let play = app.jam.room.as_mut().unwrap().play.as_mut().unwrap();
+            play.playing = playing;
+            play.at = now;
+        };
+        play(&mut app, false);
+        app.sync_jam(&ctx);
+        assert!(app.backend.take_remote_play_requests().is_empty());
+        play(&mut app, true);
+        app.sync_jam(&ctx);
+        assert_eq!(
+            app.backend.take_remote_play_requests().len(),
+            1,
+            "at once when it goes on"
+        );
+        assert_eq!(loads(&app), 0);
+    }
+
+    /// A phone or speaker the host chose keeps playing the jam's songs.
+    #[test]
+    fn a_host_stays_on_the_device_they_chose() {
+        let mut app = app();
+        on_soloist(&mut app);
+        app.selected_device = Some("phone".into());
+        enter(&mut app, "host", Rules::default());
+        app.play_here(&song(B), 0, true);
+        let plays = app.backend.take_remote_play_requests();
+        assert!(matches!(
+            plays.as_slice(),
+            [ApiRequest::Remote { device_id: Some(id), .. }] if id == "phone"
+        ));
     }
 
     #[test]

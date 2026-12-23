@@ -1179,6 +1179,8 @@ const LYRICS_RETRIES: [Duration; 4] = [
     Duration::from_secs(45),
     Duration::from_secs(120),
 ];
+/// How long our own Soloist may take to report a seek.
+const SOLOIST_SOUGHT: Duration = Duration::from_millis(500);
 /// How often a volume drag updates our own Soloist.
 const SOLOIST_VOLUME_PACE: Duration = Duration::from_millis(100);
 
@@ -2650,7 +2652,15 @@ impl App {
             _ => remote.state.is_playing,
         };
         let position = match self.pending_remote_position {
-            Some((position, at)) if at.elapsed() < OPTIMISTIC_HOLD => position,
+            Some((position, at)) if at.elapsed() < OPTIMISTIC_HOLD => {
+                if playing {
+                    position
+                        .saturating_add(at.elapsed().as_millis() as u32)
+                        .min(item.duration_ms().max(position))
+                } else {
+                    position
+                }
+            }
             _ => {
                 let base = remote.state.progress_ms.unwrap_or(0);
                 if remote.state.is_playing {
@@ -8922,6 +8932,15 @@ impl App {
                             state,
                             received_at: Instant::now(),
                         });
+                        // Soloist answers from this computer, so it has the
+                        // seek by now, and says where that really got to.
+                        if self.targets_own_soloist()
+                            && self
+                                .pending_remote_position
+                                .is_some_and(|(_, at)| at.elapsed() > SOLOIST_SOUGHT)
+                        {
+                            self.pending_remote_position = None;
+                        }
                         if let (Some(previous), Some(current)) = (
                             previous_shuffle,
                             self.remote
